@@ -33,7 +33,8 @@ services:
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
       APP_DB_USER: player_eval_app
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
-      NFL_SEASONS: ${NFL_SEASONS:-2023,2024,2025}
+      NFL_SEASONS: ${NFL_SEASONS:-2023,2024,2025,2026}
+      PROJECTION_SEASONS: ${PROJECTION_SEASONS:-2023,2024,2025}
     volumes:
       - etl-data:/app/data
     depends_on:

@@ -27,7 +27,7 @@ This is an independent project. It is not affiliated with, endorsed by or connec
 
 ## What's new
 
-The latest version adds the live demo and a new design. Each page is laid out like a sheet in an evaluation folder, and a player's file leads with the 2026 projection.
+The latest version adds the live demo, a new design and the 2026 season through Week 14. Each page is laid out like a sheet in an evaluation folder, and a player's file leads with the 2026 projection.
 
 The version before it added three things.
 
@@ -38,7 +38,7 @@ The version before it added three things.
 ## What it does
 
 - **Player search.** Search by name, position group and current team. Results are paged.
-- **Player profile.** Bio, draft, the last three regular seasons of usage and efficiency, a weekly chart for the latest season, the 2026 projection, scout reports, the current contract and the contract history.
+- **Player profile.** Photo, bio, draft, the last three regular seasons of usage and efficiency (2026 marked as in progress), a weekly chart for the latest season, the 2026 projection, scout reports, the current contract and the contract history.
 - **Position boards.** QB, RB, WR and TE boards for any loaded season. Rank by EPA per play, total EPA, volume or snap share, and set your own minimum volume. Click any column to re-sort, download the board as CSV, and open a short glossary of the columns.
 - **Scout reports.** Create, list, edit and delete reports. Each report has an overall grade, a projection and trait grades. Traits depend on the player's position group. A WR gets Release, Route Running and Separation. An OL gets Pass Set, Anchor and Hand Usage. The author is always the signed-in user.
 - **Projections.** Each player's 2026 projection with an 80% error band, last season's value, and the model's validation error next to the baseline's. Analysts pick which model run the app shows.
@@ -70,6 +70,8 @@ Fill in `.env`:
 | `APP_DB_PASSWORD` | Password for the API's own database login. |
 | `JWT_SIGNING_KEY` | Random value of 32 or more characters that signs sign-in tokens. `openssl rand -base64 48` works. |
 | `SEED_ADMIN_PASSWORD`, `SEED_SCOUT_PASSWORD`, `SEED_ANALYST_PASSWORD`, `SEED_COACH_PASSWORD` | Optional. Each one you set creates a demo user at startup. Passwords need 12 or more characters. |
+| `NFL_SEASONS` | Optional. Seasons to load. Defaults to 2023 to 2026. A season in progress loads through its latest week. |
+| `PROJECTION_SEASONS` | Optional. Three complete seasons for the model: train, validate, then project the next one. Defaults to 2023 to 2025. |
 
 Then open:
 
@@ -83,7 +85,7 @@ Compose starts four services in order:
 3. `api` starts after the ETL finishes cleanly and creates the demo users you asked for.
 4. `web` serves the React build with nginx and forwards `/api` to the API.
 
-The first run downloads about 50 MB from GitHub and loads in a couple of minutes. Running `docker compose up` again reloads the data. If nothing changed, it keeps the existing projection run instead of adding a copy.
+The first run downloads about 60 MB from GitHub and loads in a couple of minutes. Running `docker compose up` again reloads the data. If nothing changed, it keeps the existing projection run instead of adding a copy. During the season, `docker compose run --rm etl run --refresh` downloads the files again to pick up the newest week.
 
 ### Sign in locally
 
@@ -254,26 +256,29 @@ Grades have CHECK constraints in the database too. A grade must be between 20 an
 
 ## Data sources
 
-All data comes from the public nflverse releases at https://github.com/nflverse/nflverse-data/releases. I pulled every file on 2026-12-14 (UTC). The ETL stores the URL, pull time and file hash for each file in its manifest and writes the same details to `dbo.data_load`. The app footer shows the pull date.
+All data comes from the public nflverse releases at https://github.com/nflverse/nflverse-data/releases. I pulled every file on 2026-12-14 (UTC). The 2026 files came down after the Sunday games of Week 14. The ETL stores the URL, pull time and file hash for each file in its manifest and writes the same details to `dbo.data_load`. The app footer shows the pull date.
 
 | File | Release | Rows in file | Rows loaded | Rows rejected |
 |---|---|---|---|---|
-| `players.csv` | players | 26,513 | 3,068 | 0 |
+| `players.csv` | players | 26,513 | 3,413 | 0 |
 | `stats_player_week_2023.csv` | stats_player | 18,643 | 17,788 | 18 |
 | `stats_player_week_2024.csv` | stats_player | 18,983 | 18,112 | 18 |
 | `stats_player_week_2025.csv` | stats_player | 19,422 | 18,522 | 18 |
+| `stats_player_week_2026.csv` | stats_player | 14,280 | 14,266 | 14 |
 | `snap_counts_2023.csv` | snap_counts | 26,540 | 25,329 | 0 |
 | `snap_counts_2024.csv` | snap_counts | 26,615 | 25,397 | 1 |
 | `snap_counts_2025.csv` | snap_counts | 26,613 | 25,396 | 0 |
-| `historical_contracts.parquet` | contracts | 54,206 | 20,601 | 3,557 |
+| `snap_counts_2026.csv` | snap_counts | 18,112 | 18,112 | 0 |
+| `historical_contracts.parquet` | contracts | 54,206 | 21,411 | 3,557 |
 
 What the numbers mean:
 
-- I load the 2023, 2024 and 2025 regular seasons. Playoff rows are left out on purpose. The 2026 season was still in progress when I pulled the data, so I left it out and projected it instead.
-- I only load players who appear in at least one of those regular-season weeks. That is 3,068 of the 26,513 players in the file.
+- I load the 2023, 2024 and 2025 regular seasons and 2026 through Week 14. Playoff rows are left out on purpose. The app marks 2026 as in progress wherever it shows it. The API works this out on its own: when the latest season has fewer weeks than a full regular season, `/api/meta/filters` returns it with its latest week.
+- The projections still use only the three complete seasons (`PROJECTION_SEASONS`, 2023 to 2025), so loading 2026 does not change them. 2026 is the season they predict, and I grade them against it in [How the 2026 projections are holding up](#how-the-2026-projections-are-holding-up).
+- I only load players who appear in at least one of those regular-season weeks. That is 3,413 of the 26,513 players in the file.
 - A rejected stats row has a `gsis_id` that is not in the players file. A rejected snap row has a Pro Football Reference ID I could not map to a `gsis_id`. A rejected contract has no `gsis_id`.
-- The contracts loaded are every contract on file for the 3,068 loaded players. Contracts for other players are out of scope, not rejected.
-- Joining weekly stats and snap counts gives 76,130 player-weeks and 6,519 player-seasons.
+- The contracts loaded are every contract on file for the 3,413 loaded players. Contracts for other players are out of scope, not rejected.
+- Joining weekly stats and snap counts gives 95,071 player-weeks and 8,607 player-seasons.
 - Snap counts use Pro Football Reference IDs. I map them to `gsis_id` through the `pfr_id` column in the players file.
 - The public files I used do not include routes run, so the boards use targets, carries and dropbacks as volume.
 
@@ -282,7 +287,7 @@ Two examples straight from the loaded data:
 - Jonathan Taylor's 2025 regular season: 323 carries, 1,585 rushing yards, 18 rushing TDs, +0.064 rushing EPA per carry, and an 83% average offense snap share in 17 games. His active contract on file is 2 years and $44M, signed in 2026, at $22M APY.
 - On the 2025 WR board with at least 50 targets, Puka Nacua leads with +0.574 receiving EPA per target on 166 targets.
 
-I checked the loaded numbers against outside sources on 2026-12-14. ESPN's career pages match every regular-season line I compared: Jonathan Taylor's 2023 to 2025 carries, rushing yards, touchdowns, targets and receiving yards, Puka Nacua's and Jaxon Smith-Njigba's 2025 targets, yards and touchdowns, and Josh Allen's 2023 to 2025 completions, attempts, yards, touchdowns, interceptions and sacks. OverTheCap shows Taylor's 2026 extension at $44M with a $22M APY and $23M fully guaranteed, the same as the app. EPA per play matches a recount from the raw nflverse weekly file.
+I checked the loaded numbers against outside sources on 2026-12-14. ESPN's career pages match every regular-season line I compared: Jonathan Taylor's 2023 to 2025 carries, rushing yards, touchdowns, targets and receiving yards, Puka Nacua's and Jaxon Smith-Njigba's 2025 targets, yards and touchdowns, and Josh Allen's 2023 to 2025 completions, attempts, yards, touchdowns, interceptions and sacks. Taylor's 2026 game log on ESPN through Week 14 adds up to the app's 2026 line: 13 games, 240 carries, 1,000 rushing yards, 53 targets and 320 receiving yards. OverTheCap shows Taylor's 2026 extension at $44M with a $22M APY and $23M fully guaranteed, the same as the app. EPA per play matches a recount from the raw nflverse weekly file.
 
 ### Reconciliation
 
@@ -294,7 +299,7 @@ Every ETL run ends with 29 checks. The run fails if any check fails. The checks 
 - Row counts in SQL Server match what the ETL produced, and no week points at a missing player.
 - The projection run has every projection and one metric row per metric, and exactly one run is active.
 
-On my run all 29 passed. For example, 51,105 targets and 43,894 carries in the source files, in `player_week`, and in `player_season`.
+On my run all 29 passed. For example, 63,934 targets and 55,037 carries in the source files, in `player_week`, and in `player_season`.
 
 ## Metrics on the position boards
 
@@ -315,16 +320,16 @@ Grades use the 20-80 scale in steps of 5. 50 is an average NFL starter trait. 60
 
 | Suite | Command | Count | Covers |
 |---|---|---|---|
-| API (xUnit) | `cd api && dotnet test` | 144 | Search, profiles, boards, scout reports and every validation rule. Sign-in, tokens, rate limiting, user admin. Every policy for every role, allowed and forbidden. Projections and run activation. Draft and free-agent boards, moves, history and grade roll-up. |
-| Front end (Vitest) | `cd web && npm test` | 36 | Formatters, the weekly chart, the scout report form, search, sign-in and role-aware navigation, permissions, the projection panel and page, board move logic, and the board page for coaches and scouts |
-| ETL (pytest) | `cd etl && pytest` | 15 | The join, playoff filtering, rejection counts, season totals, contract scope, migrations, reconciliation, projection features, validation and baseline math, bands, and run fingerprints |
+| API (xUnit) | `cd api && dotnet test` | 147 | Search, profiles, the season-in-progress flag and the regular-season length, boards, scout reports and every validation rule. Sign-in, tokens, rate limiting, user admin. Every policy for every role, allowed and forbidden. Projections and run activation. Draft and free-agent boards, moves, history and grade roll-up. |
+| Front end (Vitest) | `cd web && npm test` | 45 | Formatters, season labels, traded-contract wording, the live demo's search and board filtering, column sorting, the weekly chart, the scout report form, search, sign-in and role-aware navigation, permissions, the projection panel and page, board move logic, and the board page for coaches and scouts |
+| ETL (pytest) | `cd etl && pytest` | 16 | Default and projection seasons, the join, playoff filtering, rejection counts, season totals, contract scope, migrations, reconciliation, projection features, validation and baseline math, bands, and run fingerprints |
 
 The API tests host the real API in memory. They pick a database like this:
 
 - If `TEST_SQLSERVER` holds a SQL Server connection string, each test class creates a fresh database, runs the real `db/migrations` scripts and drops the database at the end. This proves the EF Core model matches the production schema.
 - Otherwise they use SQLite in memory with a schema built from the EF model.
 
-I ran all 144 API tests both ways. They passed on SQL Server 2022 in Docker and on SQLite. The last ETL test runs the database reconciliation against a loaded SQL Server and is skipped when `MSSQL_SA_PASSWORD` is not set. I ran it against the loaded database and it passed.
+I ran all 147 API tests both ways. They passed on SQL Server 2022 in Docker and on SQLite. The last ETL test runs the database reconciliation against a loaded SQL Server and is skipped when `MSSQL_SA_PASSWORD` is not set. I ran it against the loaded database and it passed.
 
 I also ran the whole stack with `docker compose up` from empty volumes and drove it in a browser. A Coach could not drag or edit a board, and the API returned 403 when I tried. A Scout re-ranked a board by drag and drop and the move showed up in the history.
 

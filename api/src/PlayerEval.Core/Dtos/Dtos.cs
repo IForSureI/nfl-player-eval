@@ -74,4 +74,10 @@ public record ScoutingConfigDto(
 
 public record DataLoadDto(string SourceName, string SourceUrl, DateTime PulledAtUtc, int RowsRead, int RowsLoaded, int RowsRejected, string? Notes);
 
-public record FiltersDto(IReadOnlyList<string> Teams, IReadOnlyList<string> PositionGroups, IReadOnlyList<short> Seasons);
+/// <summary>
+/// Filter values. When the latest loaded season has fewer weeks than a full regular season,
+/// InProgressSeason names it and ThroughWeek is its latest loaded week. Both are null otherwise.
+/// </summary>
+public record FiltersDto(
+    IReadOnlyList<string> Teams, IReadOnlyList<string> PositionGroups, IReadOnlyList<short> Seasons,
+    short? InProgressSeason, int? ThroughWeek);

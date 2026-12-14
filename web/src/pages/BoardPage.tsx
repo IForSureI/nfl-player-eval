@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
-import type { Leaderboard } from '../api/types';
+import type { Filters, Leaderboard } from '../api/types';
 import { boardColumns, downloadCsv, sortRows } from '../lib/boardTable';
 import { GradeChip } from '../components/GradeChip';
-import { fmtEpa, fmtNum, fmtPct } from '../lib/format';
+import { fmtEpa, fmtNum, fmtPct, seasonLabel } from '../lib/format';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE'];
 const SORTS: Record<string, string> = {
@@ -43,7 +43,8 @@ export function BoardPage() {
     setParams(next, { replace: true });
   };
 
-  useEffect(() => { api.filters().then((f) => setSeasons(f.seasons)).catch(() => setSeasons([])); }, []);
+  const [filters, setFilters] = useState<Filters | null>(null);
+  useEffect(() => { api.filters().then((f) => { setSeasons(f.seasons); setFilters(f); }).catch(() => setSeasons([])); }, []);
 
   useEffect(() => {
     let live = true;
@@ -79,7 +80,7 @@ export function BoardPage() {
         <label>
           <span className="sr-only">Season</span>
           <select value={season ?? board?.season ?? ''} onChange={(e) => set('season', e.target.value)}>
-            {seasons.map((s) => <option key={s} value={s}>{s}</option>)}
+            {seasons.map((s) => <option key={s} value={s}>{seasonLabel(s, filters)}</option>)}
           </select>
         </label>
         <span>, ranked by</span>{' '}

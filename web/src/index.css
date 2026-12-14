@@ -404,3 +404,6 @@ th[aria-sort] .th-sort { color: var(--blue); }
 .glossary dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 12px 0 0; }
 .glossary dt { font-weight: 750; }
 .glossary dd { margin: 0; color: var(--ink-soft); }
+.in-progress { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+.table-note { font-size: 0.84rem; color: var(--muted); margin-top: 8px; }
+abbr.in-progress { text-decoration: none; color: var(--blue); font-weight: 800; margin-left: 2px; }

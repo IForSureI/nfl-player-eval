@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
-import type { PlayerProfile, PlayerProjections, ScoutingConfig, ScoutReport } from '../api/types';
+import type { Filters, PlayerProfile, PlayerProjections, ScoutingConfig, ScoutReport } from '../api/types';
 import { useAuth } from '../auth/useAuth';
 import { can, canChangeReport } from '../auth/permissions';
 import { GradeChip } from '../components/GradeChip';
@@ -29,6 +29,7 @@ function PlayerView({ playerId }: { playerId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [filters, setFilters] = useState<Filters | null>(null);
 
   const loadReports = useCallback(() => api.scoutReports(playerId).then(setReports), [playerId]);
 
@@ -38,6 +39,7 @@ function PlayerView({ playerId }: { playerId: string }) {
       .catch((e) => setError(e instanceof ApiError && e.status === 404 ? 'Player not found.' : String(e.message)));
     loadReports().catch(() => setReports([]));
     api.scoutingConfig().then(setConfig).catch(() => setConfig(null));
+    api.filters().then(setFilters).catch(() => setFilters(null));
     api.playerProjections(playerId).then(setProjections).catch(() => setProjections(null));
   }, [playerId, loadReports]);
 
@@ -89,7 +91,8 @@ function PlayerView({ playerId }: { playerId: string }) {
         <div>
           <section aria-labelledby="usage-title">
             <h2 id="usage-title" className="block-title">Last three regular seasons</h2>
-            <SeasonTable group={profile.scoutingGroup} seasons={profile.seasons} />
+            <SeasonTable group={profile.scoutingGroup} seasons={profile.seasons}
+              inProgress={filters?.inProgressSeason && filters.throughWeek ? { season: filters.inProgressSeason, week: filters.throughWeek } : null} />
           </section>
           <p className="contract-line" aria-label="Current contract">
             {c ? (
@@ -107,7 +110,8 @@ function PlayerView({ playerId }: { playerId: string }) {
 
       {profile.weeklySeason && (
         <section className="block" aria-label="Weekly usage and efficiency">
-          <WeeklyChart season={profile.weeklySeason} weeks={profile.weekly} />
+          <WeeklyChart season={profile.weeklySeason} weeks={profile.weekly}
+            throughWeek={filters?.inProgressSeason === profile.weeklySeason ? filters.throughWeek : null} />
         </section>
       )}
 

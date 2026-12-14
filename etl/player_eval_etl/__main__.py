@@ -103,7 +103,10 @@ def main(argv: list[str] | None = None) -> int:
             print("load committed")
         checks = []
         if args.command in ("run", "project"):
-            results, proj, run = projections.run_projections(weeks, src["players"], settings.seasons)
+            missing = sorted(set(settings.projection_seasons) - set(settings.seasons))
+            if missing:
+                raise SystemExit(f"PROJECTION_SEASONS {missing} are not in NFL_SEASONS {settings.seasons}")
+            results, proj, run = projections.run_projections(weeks, src["players"], settings.projection_seasons)
             run_id, created = load_projections.write_run(conn, run, results, proj)
             state = "written" if created else "unchanged, kept existing run"
             print(f"projection run {run_id} ({state}): {len(proj)} projections for {run['target_season']}")

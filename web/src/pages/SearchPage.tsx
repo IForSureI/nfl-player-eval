@@ -58,7 +58,10 @@ export function SearchPage() {
     <section aria-labelledby="search-title">
       <div className="page-head">
         <h1 id="search-title">Players</h1>
-        <p>Every player with a regular-season snap or stat line from 2023 through 2025. Open one for the full file.</p>
+        <p>
+          Every player with a regular-season snap or stat line from {filters?.seasons.at(-1) ?? 2023} through{' '}
+          {filters?.inProgressSeason && filters.throughWeek ? `Week ${filters.throughWeek} of ${filters.inProgressSeason}` : filters?.seasons[0] ?? ''}. Open one for the full file.
+        </p>
       </div>
 
       <form className="find" role="search" onSubmit={(e) => e.preventDefault()}>

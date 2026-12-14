@@ -109,7 +109,20 @@ public class PlayerQueries(PlayerEvalDbContext db, TimeProvider clock) : IPlayer
             .Select(p => p.PositionGroup!).Distinct().OrderBy(g => g).ToListAsync(ct);
         var seasons = await db.PlayerSeasons.AsNoTracking()
             .Select(s => s.Season).Distinct().OrderByDescending(s => s).ToListAsync(ct);
-        return new FiltersDto(teams, groups, seasons);
+        short? inProgress = null;
+        int? throughWeek = null;
+        if (seasons.Count > 0)
+        {
+            var latest = seasons[0];
+            var lastWeek = await db.PlayerWeeks.AsNoTracking().Where(w => w.Season == latest)
+                .MaxAsync(w => (int?)w.Week, ct);
+            if (lastWeek is int week && week < RegularSeasonWeeks(latest))
+            {
+                inProgress = latest;
+                throughWeek = week;
+            }
+        }
+        return new FiltersDto(teams, groups, seasons, inProgress, throughWeek);
     }
 
     public async Task<IReadOnlyList<DataLoadDto>> GetLatestDataLoadsAsync(CancellationToken ct)
@@ -121,6 +134,9 @@ public class PlayerQueries(PlayerEvalDbContext db, TimeProvider clock) : IPlayer
             .Select(d => new DataLoadDto(d.SourceName, d.SourceUrl, d.PulledAtUtc, d.RowsRead, d.RowsLoaded, d.RowsRejected, d.Notes))
             .ToList();
     }
+
+    /// <summary>The regular season has 18 weeks since 2021 and had 17 from 1990 to 2020.</summary>
+    public static int RegularSeasonWeeks(short season) => season >= 2021 ? 18 : 17;
 
     public static int? AgeOn(DateOnly? birth, DateOnly today)
     {

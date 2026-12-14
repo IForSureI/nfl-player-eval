@@ -176,6 +176,9 @@ export interface Filters {
   teams: string[];
   positionGroups: string[];
   seasons: number[];
+  /** The latest season when it is still being played, with its latest loaded week. Null otherwise. */
+  inProgressSeason: number | null;
+  throughWeek: number | null;
 }
 
 export interface DataLoad {

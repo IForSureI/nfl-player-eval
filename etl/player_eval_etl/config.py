@@ -26,9 +26,18 @@ def source_urls(seasons: list[int]) -> dict[str, str]:
     return urls
 
 
-def _seasons_from_env() -> list[int]:
-    raw = os.environ.get("NFL_SEASONS", "2023,2024,2025")
+def _parse_seasons(raw: str) -> list[int]:
     return sorted({int(s) for s in raw.split(",") if s.strip()})
+
+
+def _seasons_from_env() -> list[int]:
+    # 2026 is in progress: its weeks load for the boards and profiles, but it is not used to fit projections.
+    return _parse_seasons(os.environ.get("NFL_SEASONS", "2023,2024,2025,2026"))
+
+
+def _projection_seasons_from_env() -> list[int]:
+    # Three complete seasons: train on the first pair, validate on the second, project the season after the last.
+    return _parse_seasons(os.environ.get("PROJECTION_SEASONS", "2023,2024,2025"))
 
 
 @dataclass(frozen=True)
@@ -41,6 +50,7 @@ class Settings:
     app_login: str = field(default_factory=lambda: os.environ.get("APP_DB_USER", "player_eval_app"))
     app_password: str = field(default_factory=lambda: os.environ.get("APP_DB_PASSWORD", ""))
     seasons: list[int] = field(default_factory=_seasons_from_env)
+    projection_seasons: list[int] = field(default_factory=_projection_seasons_from_env)
     data_dir: Path = field(
         default_factory=lambda: Path(os.environ.get("DATA_DIR", REPO_ROOT / "data" / "raw"))
     )

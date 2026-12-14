@@ -5,6 +5,8 @@ import { fmtEpa, fmtPct } from '../lib/format';
 interface Props {
   season: number;
   weeks: WeekPoint[];
+  /** Set when the season is still being played. */
+  throughWeek?: number | null;
 }
 
 const W = 1000;
@@ -17,7 +19,7 @@ const GAP = 28;
  * Two small multiples on one week axis: offense snap share (usage) on top and total EPA
  * (efficiency, diverging around zero) below. Separate panels instead of a dual axis.
  */
-export function WeeklyChart({ season, weeks }: Props) {
+export function WeeklyChart({ season, weeks, throughWeek }: Props) {
   const titleId = useId();
   const [hover, setHover] = useState<WeekPoint | null>(null);
   if (weeks.length === 0) return <p className="muted">No weekly data for this player.</p>;
@@ -42,7 +44,9 @@ export function WeeklyChart({ season, weeks }: Props) {
     <figure className="chart">
       <figcaption id={titleId} className="chart-title">
         {season} weekly usage and efficiency
-        <span className="chart-sub">, regular season, {weeks.length} games</span>
+        <span className="chart-sub">
+          , regular season{throughWeek ? ` through Week ${throughWeek}` : ''}, {weeks.length} games
+        </span>
       </figcaption>
       <div className="chart-readout" aria-live="polite">
         {hover ? (

@@ -162,3 +162,14 @@ def test_database_reconciles_with_source_files():
     with connect(settings) as conn:
         checks = reconcile.db_checks(conn, players, weeks, seasons, contracts)
     assert all(c.passed for c in checks), [c for c in checks if not c.passed]
+
+
+def test_default_seasons_load_2026_but_project_from_complete_seasons(monkeypatch):
+    from player_eval_etl.config import Settings
+    monkeypatch.delenv("NFL_SEASONS", raising=False)
+    monkeypatch.delenv("PROJECTION_SEASONS", raising=False)
+    s = Settings()
+    assert s.seasons == [2023, 2024, 2025, 2026]
+    assert s.projection_seasons == [2023, 2024, 2025]
+    monkeypatch.setenv("PROJECTION_SEASONS", "2025, 2023,2024")
+    assert Settings().projection_seasons == [2023, 2024, 2025]

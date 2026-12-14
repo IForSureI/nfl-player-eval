@@ -56,6 +56,10 @@ export function gradeBand(grade: number): 'elite' | 'plus' | 'avg' | 'below' | '
   return 'poor';
 }
 
+/** "2026, through Week 14" for a season in progress, the plain year otherwise. */
+export const seasonLabel = (season: number, f: { inProgressSeason: number | null; throughWeek: number | null } | null) =>
+  f && f.inProgressSeason === season && f.throughWeek ? `${season}, through Week ${f.throughWeek}` : String(season);
+
 export const todayIso = () => {
   const d = new Date();
   const off = d.getTimezoneOffset();
