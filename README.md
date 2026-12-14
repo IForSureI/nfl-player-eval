@@ -6,7 +6,7 @@ It is the kind of tool a front office uses to put scouting, analytics and contra
 
 **Try it: [iforsurei.github.io/nfl-player-eval](https://iforsurei.github.io/nfl-player-eval/).** It opens in the browser with nothing to install and no sign-in. The live demo is a read-only copy of the app with a snapshot of the data, so you can search players, open any player's file, and browse the position boards, projections and the demo board. Writing reports, editing boards and managing users need the full app, which you run yourself (see [Run it](#run-it)).
 
-The football research behind it lives in my [NFL Analytics Portfolio](https://github.com/IForSureI/NFL-Analytics): 17 studies on nflverse data, including the fourth-down model and the sack market study.
+The football research behind it lives in my [NFL Analytics Portfolio](https://github.com/IForSureI/NFL-Analytics): 18 studies on nflverse data, including the fourth-down model and the sack market study.
 
 ![Player file for Jonathan Taylor: the 2026 carry-share projection with its band and verdict, three seasons of usage, his contract, the weekly chart, scout reports and contract history](docs/screenshots/player-profile.png)
 
