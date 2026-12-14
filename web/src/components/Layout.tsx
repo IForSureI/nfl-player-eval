@@ -43,7 +43,7 @@ export function Layout() {
       </main>
       <footer className="footer">
         Data: nflverse (players, player_stats, snap_counts, contracts via OverTheCap)
-        {pulled ? `, pulled ${pulled}` : ''}. Regular season only.
+        {pulled ? `, pulled ${pulled}` : ''}. Regular season only. Not affiliated with the NFL, any NFL club or OverTheCap.
       </footer>
     </div>
   );

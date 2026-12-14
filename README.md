@@ -19,6 +19,8 @@ More screenshots:
 
 The scout reports and the board in these screenshots are demo entries I typed to show the features. Their summaries say so. They are not real evaluations. Every stat, contract number and projection comes from the loaded data.
 
+This is an independent project. It is not affiliated with, endorsed by or connected to the NFL, any NFL club, nflverse or OverTheCap. Team and player names appear only to identify the data.
+
 ## What's new
 
 This version adds three things.
