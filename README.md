@@ -12,6 +12,7 @@ The football research behind it lives in my [NFL Analytics Portfolio](https://gi
 
 More screenshots:
 
+- [Compare page with three receivers side by side, the leader in each row marked](docs/screenshots/compare.png)
 - [Free-agent preference board with tiers, scout grade roll-up and change history](docs/screenshots/pref-board.png)
 - [Projections page with model runs and 2026 projected leaders](docs/screenshots/projections.png)
 - [Projection panel on a player profile](docs/screenshots/projection-panel.png)
@@ -21,15 +22,23 @@ More screenshots:
 - [Player search filtered to Colts running backs](docs/screenshots/search.png)
 - [Scout report form with RB traits](docs/screenshots/scout-report-form.png)
 
-The scout reports and the board in these screenshots are demo entries I typed to show the features. Their summaries say so. They are not real evaluations. Every stat, contract number and projection comes from the loaded data.
+The scout reports and the board in these screenshots are demo entries I typed to show the features. Their summaries say so. They are not real evaluations. Every stat, contract number and projection comes from the loaded data. The screenshots leave out player photos. The app shows them from nflverse's links.
 
 This is an independent project. It is not affiliated with, endorsed by or connected to the NFL, any NFL club, nflverse or OverTheCap. Team and player names appear only to identify the data.
 
 ## What's new
 
-The latest version adds the live demo, a new design and the 2026 season through Week 14. Each page is laid out like a sheet in an evaluation folder, and a player's file leads with the 2026 projection.
+The latest version adds a compare page and a round of hardening.
 
-The version before it added three things.
+- **Compare.** Put up to four players side by side: bio, contract, one season of usage and efficiency, and the 2026 projection, with the best value in each row marked. Open it from a player's file, or check players on a position board and press Compare.
+- **Boards.** Scouts can add tiers from the board page. The board's creator or an Admin can delete it. Any other Scout gets a 403.
+- **Security.** A username locks for 15 minutes after five failed sign-ins in a row, on top of the per-address rate limit. The API now reads the real client address from nginx, so that limit counts each client separately. nginx and the API send security headers. Swagger is off outside development, and SQL Server and the API listen on this machine only.
+- **Projections.** Share bands stop at 0% and 100%. Band coverage is now measured on players the band was not built from.
+- **Front end.** Each page names the browser tab and gets keyboard focus when you open it. A crash in one page shows a message instead of a blank screen. Pages load on demand. Player files and boards print as clean sheets. The weekly chart works from the keyboard, and errors have their own color.
+
+The version before it added the live demo, a new design and the 2026 season through Week 14. Each page is laid out like a sheet in an evaluation folder, and a player's file leads with the 2026 projection.
+
+An earlier version added three things.
 
 1. **Sign-in and roles.** Users sign in with a username and password. Each user has one role: Scout, Analyst, Coach or Admin. The API enforces what each role can do.
 2. **Next-season projections.** A Python model projects 2026 target share, carry share and EPA per play from the prior season. I validated it against a naive baseline and report where it wins and where it loses.
@@ -39,10 +48,11 @@ The version before it added three things.
 
 - **Player search.** Search by name, position group and current team. Results are paged.
 - **Player profile.** Photo, bio, draft, the last three regular seasons of usage and efficiency (2026 marked as in progress), a weekly chart for the latest season, the 2026 projection, scout reports, the current contract and the contract history.
-- **Position boards.** QB, RB, WR and TE boards for any loaded season. Rank by EPA per play, total EPA, volume or snap share, and set your own minimum volume. Click any column to re-sort, download the board as CSV, and open a short glossary of the columns.
+- **Position boards.** QB, RB, WR and TE boards for any loaded season. Rank by EPA per play, total EPA, volume or snap share, and set your own minimum volume. Click any column to re-sort, download the board as CSV, open a short glossary of the columns, and check up to four players to compare.
+- **Compare.** Up to four players side by side: bio, contract, a season of usage and efficiency, and the next-season projection. The highest value in each row is marked. The page address holds the players and season, so a comparison can be shared as a link.
 - **Scout reports.** Create, list, edit and delete reports. Each report has an overall grade, a projection and trait grades. Traits depend on the player's position group. A WR gets Release, Route Running and Separation. An OL gets Pass Set, Anchor and Hand Usage. The author is always the signed-in user.
 - **Projections.** Each player's 2026 projection with an 80% error band, last season's value, and the model's validation error next to the baseline's. Analysts pick which model run the app shows.
-- **Draft and free-agent boards.** Tiers, ranked entries, drag and drop, keyboard move buttons, a scout grade roll-up per player and a change history.
+- **Draft and free-agent boards.** Tiers, ranked entries, drag and drop, keyboard move buttons, a scout grade roll-up per player and a change history. Scouts add tiers, and the board's creator or an Admin can delete it.
 - **User admin.** Admins add users, change roles and deactivate accounts.
 
 ## Live demo
@@ -76,7 +86,7 @@ Fill in `.env`:
 Then open:
 
 - App: http://localhost:8080
-- API docs (Swagger): http://localhost:5080/swagger
+- API docs (Swagger): http://localhost:5080/swagger. The API port is bound to this machine only.
 
 Compose starts four services in order:
 
@@ -133,6 +143,7 @@ The API is the gate. The UI only hides what a role cannot do.
 | Read players, boards, projections, reports | yes | yes | yes | yes |
 | Write scout reports | own reports only | no | no | any report |
 | Create and edit draft and free-agent boards | yes | no | no | yes |
+| Delete a board | boards they created | no | no | any board |
 | Choose the active projection run | no | yes | no | yes |
 | Manage users | no | no | no | yes |
 
@@ -149,7 +160,7 @@ Every rule has a test for the roles that are allowed and the roles that are not,
 - **Model.** Ridge regression with standardized features, one model per metric. I picked the model, features and floors before I looked at the validation results.
 - **Train and validate.** I trained on 2023 to 2024 pairs and validated on 2024 to 2025 pairs.
 - **Baseline.** The naive baseline says next season equals last season.
-- **Error band.** The 80% band is the 10th to 90th percentile of the 2024 to 2025 validation errors, added to each projection.
+- **Error band.** The 80% band is the 10th to 90th percentile of the 2024 to 2025 validation errors, added to each projection. A share band stops at 0% and 100%.
 - **Final fit.** For the 2026 projections I refit on both pairs.
 
 ### Results
@@ -167,7 +178,7 @@ What I take from this:
 - **Target share.** The model is a little better than the baseline. Last season's target share is already a strong guess.
 - **Carry share.** The model does not beat the baseline. Running back workloads swing with injuries and depth chart changes that last season's numbers cannot see. The app labels this metric "Does not beat baseline" everywhere it appears.
 - **EPA per play.** This is where the model helps most. Efficiency is noisy from year to year, and shrinking extreme values toward the middle beats repeating them.
-- **Band coverage.** The 80% bands covered 80%, 79% and 79% of validation players for the three metrics. They are wide. For example, the EPA per play band runs from 0.183 below to 0.150 above the projection.
+- **Band coverage.** Measuring a band on the same errors that set its edges gives 80% by construction, so I measure it on held-out players instead. I split the validation errors into five folds, set the edges from four, and count how many players in the fifth land inside. The bands held 79% of target share players, 78% of carry share and 78% of EPA per play. They are wide. For example, the EPA per play band runs from 0.183 below to 0.150 above the projection.
 - **Validation band on the final fit.** The bands come from the model trained on one season pair, not the final refit on two, so they may run a bit wide.
 
 The ETL wrote 807 projections for 2026: 448 target share, 127 carry share and 232 EPA per play.
@@ -245,7 +256,10 @@ Grades have CHECK constraints in the database too. A grade must be between 20 an
 
 - **No SQL injection paths.** The API uses EF Core, so every value is a parameter. Name search escapes `%`, `_` and `[` so they match as plain text. A test sends a classic DROP TABLE injection string as a search and then checks the table is still there.
 - **Passwords.** Stored only as ASP.NET Core Identity PBKDF2 hashes with a salt per user. The users list never returns them.
-- **Sign-in.** A failed sign-in gives one generic message, whether the username or the password was wrong. The API runs the same hash check when the user does not exist, so timing gives nothing away. Sign-in is rate limited per client address.
+- **Sign-in.** A failed sign-in gives one generic message, whether the username or the password was wrong. The API runs the same hash check when the user does not exist, so timing gives nothing away. Sign-in is rate limited per client address. The API reads that address from nginx's `X-Forwarded-For`, and trusts the header only from private networks. A username also locks for 15 minutes after five failed attempts in a row, which stops many addresses guessing at one account. Names that do not exist lock the same way, so a lockout reveals nothing.
+- **Headers.** nginx sends a Content Security Policy that allows only the app's own scripts, styles and fonts, plus `X-Frame-Options: DENY`, `nosniff`, `no-referrer` and a Permissions-Policy. The API sends a deny-all policy on its JSON. Swagger runs only in development or when `Swagger__Enabled` is set, which the local Compose stack does.
+- **Ports.** Compose publishes SQL Server and the API on 127.0.0.1 only. Browsers reach the API through nginx.
+- **Board deletes.** Deleting a board removes its history too, so only its creator or an Admin may do it, and the API logs who did.
 - **Tokens.** Signed with a key from the environment and valid for 8 hours. A token stops working as soon as its user is deactivated or changes role. Forged or edited tokens are rejected. Tests cover each case.
 - **Every endpoint needs a signed-in user** except sign-in and the health check.
 - **Least privilege in the database.** The API logs in as `player_eval_app`. It can read every table but can only write to the tables people edit through the app: scout reports, users, boards and the active projection flag. Players, stats, contracts and projections are written only by the ETL. I checked this by trying a `DELETE` on `dbo.player` as that login. SQL Server refused it.
@@ -320,16 +334,16 @@ Grades use the 20-80 scale in steps of 5. 50 is an average NFL starter trait. 60
 
 | Suite | Command | Count | Covers |
 |---|---|---|---|
-| API (xUnit) | `cd api && dotnet test` | 147 | Search, profiles, the season-in-progress flag and the regular-season length, boards, scout reports and every validation rule. Sign-in, tokens, rate limiting, user admin. Every policy for every role, allowed and forbidden. Projections and run activation. Draft and free-agent boards, moves, history and grade roll-up. |
-| Front end (Vitest) | `cd web && npm test` | 45 | Formatters, season labels, traded-contract wording, the live demo's search and board filtering, column sorting, the weekly chart, the scout report form, search, sign-in and role-aware navigation, permissions, the projection panel and page, board move logic, and the board page for coaches and scouts |
-| ETL (pytest) | `cd etl && pytest` | 16 | Default and projection seasons, the join, playoff filtering, rejection counts, season totals, contract scope, migrations, reconciliation, projection features, validation and baseline math, bands, and run fingerprints |
+| API (xUnit) | `cd api && dotnet test` | 153 | Search, profiles, the season-in-progress flag and the regular-season length, boards, scout reports and every validation rule, including a scout east of UTC filing on their own today. Sign-in, tokens, rate limiting, account lockout, security headers, user admin. Every policy for every role, allowed and forbidden. Projections and run activation. Draft and free-agent boards, moves, history, grade roll-up and who may delete a board. |
+| Front end (Vitest) | `cd web && npm test` | 58 | Formatters, season labels, traded-contract wording, the live demo's search, board filtering and retry after a failed download, column sorting, the compare page and its leader marks, sign-in error messages, the error boundary, adding a tier and showing a failed change, who sees Delete board, a bad projections link, the weekly chart, the scout report form, search, sign-in and role-aware navigation, permissions, the projection panel and page, board move logic, and the board page for coaches and scouts |
+| ETL (pytest) | `cd etl && pytest` | 17 | Default and projection seasons, the join, playoff filtering, rejection counts, season totals, contract scope, migrations, reconciliation, projection features, validation and baseline math, bands kept inside 0% to 100%, held-out band coverage, and run fingerprints |
 
 The API tests host the real API in memory. They pick a database like this:
 
 - If `TEST_SQLSERVER` holds a SQL Server connection string, each test class creates a fresh database, runs the real `db/migrations` scripts and drops the database at the end. This proves the EF Core model matches the production schema.
 - Otherwise they use SQLite in memory with a schema built from the EF model.
 
-I ran all 147 API tests both ways. They passed on SQL Server 2022 in Docker and on SQLite. The last ETL test runs the database reconciliation against a loaded SQL Server and is skipped when `MSSQL_SA_PASSWORD` is not set. I ran it against the loaded database and it passed.
+I ran all 153 API tests both ways. They passed on SQL Server 2022 in Docker and on SQLite. The last ETL test runs the database reconciliation against a loaded SQL Server and is skipped when `MSSQL_SA_PASSWORD` is not set. I ran it against the loaded database and it passed.
 
 I also ran the whole stack with `docker compose up` from empty volumes and drove it in a browser. A Coach could not drag or edit a board, and the API returned 403 when I tried. A Scout re-ranked a board by drag and drop and the move showed up in the history.
 
@@ -342,3 +356,4 @@ GitHub Actions runs the API tests on SQLite and on a SQL Server service containe
 - Two seasons of history as model features, which needs 2022 data.
 - Optimistic concurrency on boards, so two scouts moving players at the same time see a conflict instead of the last write winning.
 - Report history, so an edited report keeps its earlier grades.
+- A shared lockout store such as Redis, so the sign-in lockout holds across several API instances. Today it lives in one API process's memory.
