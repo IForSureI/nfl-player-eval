@@ -96,6 +96,51 @@ public class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(who == "anon" ? HttpStatusCode.Unauthorized : HttpStatusCode.OK, read.StatusCode);
     }
 
+    // EditBoards policy: Scout and Admin create, add, move and remove. Analysts and Coaches only view.
+    [Theory]
+    [InlineData("scout", HttpStatusCode.Created)]
+    [InlineData("admin", HttpStatusCode.Created)]
+    [InlineData("analyst", HttpStatusCode.Forbidden)]
+    [InlineData("coach", HttpStatusCode.Forbidden)]
+    [InlineData("anon", HttpStatusCode.Unauthorized)]
+    public async Task Create_board_policy(string who, HttpStatusCode expected)
+    {
+        var response = await As(who).PostAsJsonAsync("/api/boards", new CreateBoardRequest { Name = $"Policy {who}", BoardType = "draft", Season = 2027 });
+        Assert.Equal(expected, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("scout", HttpStatusCode.OK)]
+    [InlineData("admin", HttpStatusCode.OK)]
+    [InlineData("analyst", HttpStatusCode.Forbidden)]
+    [InlineData("coach", HttpStatusCode.Forbidden)]
+    [InlineData("anon", HttpStatusCode.Unauthorized)]
+    public async Task Edit_board_entries_policy(string who, HttpStatusCode expected)
+    {
+        var board = await (await As("scout").PostAsJsonAsync("/api/boards", new CreateBoardRequest
+        {
+            Name = $"Edit {who} {Guid.NewGuid():N}"[..30], BoardType = "free_agent", Season = 2027,
+        })).ReadAs<BoardDto>();
+        var tier = board.Tiers[0].TierId;
+        var client = As(who);
+        var add = await client.PostAsJsonAsync($"/api/boards/{board.BoardId}/entries", new AddEntryRequest { PlayerId = TestData.ReceiverA, TierId = tier });
+        Assert.Equal(expected, add.StatusCode);
+
+        // Whatever happened above, put two players on through the scout, then try a move and a remove.
+        board = await (await As("scout").GetAsync($"/api/boards/{board.BoardId}")).ReadAs<BoardDto>();
+        if (board.Entries.Count == 0)
+            board = await (await As("scout").PostAsJsonAsync($"/api/boards/{board.BoardId}/entries", new AddEntryRequest { PlayerId = TestData.ReceiverA, TierId = tier })).ReadAs<BoardDto>();
+        board = await (await As("scout").PostAsJsonAsync($"/api/boards/{board.BoardId}/entries", new AddEntryRequest { PlayerId = TestData.Back, TierId = tier })).ReadAs<BoardDto>();
+        var move = await client.PostAsJsonAsync($"/api/boards/{board.BoardId}/entries/{board.Entries[1].EntryId}/move", new MoveEntryRequest { TierId = tier, TierRank = 1 });
+        Assert.Equal(expected, move.StatusCode);
+        var remove = await client.DeleteAsync($"/api/boards/{board.BoardId}/entries/{board.Entries[0].EntryId}");
+        Assert.Equal(expected, remove.StatusCode);
+
+        // Every signed-in role can read the board and its history.
+        var read = await client.GetAsync($"/api/boards/{board.BoardId}/history");
+        Assert.Equal(who == "anon" ? HttpStatusCode.Unauthorized : HttpStatusCode.OK, read.StatusCode);
+    }
+
     // ManageUsers policy: Admin only.
     [Theory]
     [InlineData("admin", HttpStatusCode.OK)]

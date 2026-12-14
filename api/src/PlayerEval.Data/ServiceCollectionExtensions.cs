@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IScoutReportService, ScoutReportService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IProjectionQueries, ProjectionQueries>();
+        services.AddScoped<IBoardService, BoardService>();
         services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
         services.AddSingleton(TimeProvider.System);
         return services;

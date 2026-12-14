@@ -210,3 +210,54 @@ public class PlayerProjection
     public double LastSeasonValue { get; set; }
     public int LastSeasonVolume { get; set; }
 }
+
+/// <summary>A draft or free-agent preference board.</summary>
+public class Board
+{
+    public int BoardId { get; set; }
+    public string Name { get; set; } = "";
+    public string BoardType { get; set; } = "";
+    public short Season { get; set; }
+    public int CreatedByUserId { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
+    public List<BoardTier> Tiers { get; set; } = [];
+    public List<BoardEntry> Entries { get; set; } = [];
+}
+
+public class BoardTier
+{
+    public int TierId { get; set; }
+    public int BoardId { get; set; }
+    public string Name { get; set; } = "";
+    public int SortOrder { get; set; }
+}
+
+public class BoardEntry
+{
+    public int EntryId { get; set; }
+    public int BoardId { get; set; }
+    public int TierId { get; set; }
+    public string PlayerId { get; set; } = "";
+    public Player? Player { get; set; }
+    public int TierRank { get; set; }
+    public string? Note { get; set; }
+    public int AddedByUserId { get; set; }
+    public DateTime AddedAtUtc { get; set; }
+}
+
+public class BoardEntryHistory
+{
+    public int HistoryId { get; set; }
+    public int BoardId { get; set; }
+    public string PlayerId { get; set; } = "";
+    public Player? Player { get; set; }
+    public string Action { get; set; } = "";
+    public int? FromRank { get; set; }
+    public int? ToRank { get; set; }
+    public string? FromTier { get; set; }
+    public string? ToTier { get; set; }
+    public int ChangedByUserId { get; set; }
+    public AppUser? ChangedBy { get; set; }
+    public DateTime ChangedAtUtc { get; set; }
+}

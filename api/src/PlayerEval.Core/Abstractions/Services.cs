@@ -58,3 +58,16 @@ public interface IProjectionQueries
     /// <summary>Null when there is no active run or the metric is unknown.</summary>
     Task<ProjectionBoardDto?> GetBoardAsync(string metric, string? position, int limit, CancellationToken ct);
 }
+
+public interface IBoardService
+{
+    Task<IReadOnlyList<BoardSummaryDto>> ListAsync(CancellationToken ct);
+    Task<BoardDto?> GetAsync(int boardId, CancellationToken ct);
+    Task<IReadOnlyList<BoardHistoryDto>?> HistoryAsync(int boardId, CancellationToken ct);
+    Task<WriteResult<BoardDto>> CreateAsync(CreateBoardRequest request, Actor actor, CancellationToken ct);
+    Task<WriteResult<BoardDto>> AddTierAsync(int boardId, AddTierRequest request, Actor actor, CancellationToken ct);
+    Task<WriteResult<BoardDto>> AddEntryAsync(int boardId, AddEntryRequest request, Actor actor, CancellationToken ct);
+    Task<WriteResult<BoardDto>> MoveEntryAsync(int boardId, int entryId, MoveEntryRequest request, Actor actor, CancellationToken ct);
+    Task<WriteResult<BoardDto>> RemoveEntryAsync(int boardId, int entryId, Actor actor, CancellationToken ct);
+    Task<bool> DeleteAsync(int boardId, CancellationToken ct);
+}

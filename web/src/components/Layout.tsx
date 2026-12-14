@@ -26,6 +26,7 @@ export function Layout() {
         <nav aria-label="Main">
           <NavLink to="/" end>Search</NavLink>
           <NavLink to="/board/WR">Position boards</NavLink>
+          <NavLink to="/pref-boards">Draft &amp; FA boards</NavLink>
           <NavLink to="/projections">Projections</NavLink>
           {can(user, 'manageUsers') && <NavLink to="/users">Users</NavLink>}
         </nav>

@@ -284,3 +284,67 @@ export interface ProjectionBoard {
   validation: ProjectionMetric;
   rows: ProjectionRow[];
 }
+
+export type BoardType = 'draft' | 'free_agent';
+
+export interface BoardSummary {
+  boardId: number;
+  name: string;
+  boardType: BoardType;
+  season: number;
+  entryCount: number;
+  createdBy: string;
+  updatedAtUtc: string;
+}
+
+export interface BoardTier {
+  tierId: number;
+  name: string;
+  sortOrder: number;
+}
+
+export interface GradeRollup {
+  reportCount: number;
+  averageOverall: number | null;
+  latestOverall: number | null;
+  latestReportDate: string | null;
+}
+
+export interface BoardEntry {
+  entryId: number;
+  tierId: number;
+  rank: number;
+  tierRank: number;
+  playerId: string;
+  displayName: string;
+  position: string | null;
+  team: string | null;
+  age: number | null;
+  note: string | null;
+  grades: GradeRollup;
+  currentApyMusd: number | null;
+}
+
+export interface Board {
+  boardId: number;
+  name: string;
+  boardType: BoardType;
+  season: number;
+  createdBy: string;
+  updatedAtUtc: string;
+  tiers: BoardTier[];
+  entries: BoardEntry[];
+}
+
+export interface BoardHistory {
+  historyId: number;
+  playerId: string;
+  playerName: string;
+  action: 'add' | 'move' | 'remove';
+  fromRank: number | null;
+  toRank: number | null;
+  fromTier: string | null;
+  toTier: string | null;
+  changedBy: string;
+  changedAtUtc: string;
+}

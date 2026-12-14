@@ -1,3 +1,5 @@
+import type { BoardType } from '../api/types';
+
 const dash = '–';
 
 export const fmtHeight = (inches: number | null) =>
@@ -42,3 +44,5 @@ export const fmtMetric = (metric: string, v: number | null | undefined) =>
 /** Errors on shares read better as percentage points. */
 export const fmtError = (metric: string, v: number) =>
   metric === 'epa_per_play' ? v.toFixed(3) : `${(v * 100).toFixed(2)} pts`;
+
+export const BOARD_TYPE_LABEL: Record<BoardType, string> = { draft: 'Draft', free_agent: 'Free agent' };

@@ -1,4 +1,5 @@
 import type {
+  Board, BoardHistory, BoardSummary, BoardType,
   CreateUserRequest, DataLoad, PlayerProjections, ProjectionBoard, ProjectionRun, Filters, Leaderboard, LoginResponse, PagedResult, PlayerProfile, PlayerSummary,
   ScoutingConfig, ScoutReport, ScoutReportRequest, UpdateUserRequest, User,
 } from './types';
@@ -76,6 +77,19 @@ export const api = {
     request<ScoutReport>(`/api/scout-reports/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteScoutReport: (id: number) => request<void>(`/api/scout-reports/${id}`, { method: 'DELETE' }),
   filters: () => request<Filters>('/api/meta/filters'),
+  boards: () => request<BoardSummary[]>('/api/boards'),
+  board: (id: number) => request<Board>(`/api/boards/${id}`),
+  boardHistory: (id: number) => request<BoardHistory[]>(`/api/boards/${id}/history`),
+  createBoard: (body: { name: string; boardType: BoardType; season: number }) =>
+    request<Board>('/api/boards', { method: 'POST', body: JSON.stringify(body) }),
+  addTier: (id: number, name: string) =>
+    request<Board>(`/api/boards/${id}/tiers`, { method: 'POST', body: JSON.stringify({ name }) }),
+  addBoardEntry: (id: number, body: { playerId: string; tierId: number; note?: string }) =>
+    request<Board>(`/api/boards/${id}/entries`, { method: 'POST', body: JSON.stringify(body) }),
+  moveBoardEntry: (id: number, entryId: number, body: { tierId: number; tierRank: number }) =>
+    request<Board>(`/api/boards/${id}/entries/${entryId}/move`, { method: 'POST', body: JSON.stringify(body) }),
+  removeBoardEntry: (id: number, entryId: number) =>
+    request<Board>(`/api/boards/${id}/entries/${entryId}`, { method: 'DELETE' }),
   playerProjections: (id: string) => request<PlayerProjections>(`/api/players/${encodeURIComponent(id)}/projections`),
   projectionRuns: () => request<ProjectionRun[]>('/api/projections/runs'),
   activateRun: (id: number) => request<void>(`/api/projections/runs/${id}/activate`, { method: 'POST' }),
