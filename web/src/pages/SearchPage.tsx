@@ -83,7 +83,7 @@ export function SearchPage() {
         Or start with a file:{' '}
         {FEATURED.map(([id, name], i) => (
           <span key={id}>{i > 0 && (i === FEATURED.length - 1 ? ' or ' : ', ')}<Link to={`/players/${id}`}>{name}</Link></span>
-        ))}.
+        ))}. Or open a <Link to="/teams">team sheet</Link>.
       </p>
       <div className="pos-switch" role="group" aria-label="Position">
         {['', ...POSITIONS].map((p) => (

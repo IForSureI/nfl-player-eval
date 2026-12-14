@@ -5,6 +5,7 @@ import type { Filters, PlayerProfile, PlayerProjections, ScoutingConfig, ScoutRe
 import { useAuth } from '../auth/useAuth';
 import { can, canChangeReport } from '../auth/permissions';
 import { GradeChip } from '../components/GradeChip';
+import { PercentilePanel } from '../components/PercentilePanel';
 import { ProjectionPanel } from '../components/ProjectionPanel';
 import { ScoutReportForm } from '../components/ScoutReportForm';
 import { SeasonTable } from '../components/SeasonTable';
@@ -74,7 +75,7 @@ function PlayerView({ playerId }: { playerId: string }) {
             <p className="file-no">Player file {profile.playerId}</p>
             <h1 id="player-name">{profile.displayName}</h1>
             <p className="file-sub">
-              {role ?? 'Player'}{club ? `, ${club}` : ', no current team'}{profile.age != null ? `. Age ${profile.age}` : ''}
+              {role ?? 'Player'}{club && profile.team ? <>, <Link to={`/teams/${profile.team}`}>{club}</Link></> : ', no current team'}{profile.age != null ? `. Age ${profile.age}` : ''}
               {profile.status && profile.status !== 'ACT' ? ` (${statusName(profile.status)})` : ''}.
             </p>
             <p className="file-actions">
@@ -118,6 +119,8 @@ function PlayerView({ playerId }: { playerId: string }) {
           </p>
         </div>
       </div>
+
+      <PercentilePanel playerId={profile.playerId} filters={filters} />
 
       {profile.weeklySeason && (
         <section className="block" aria-label="Weekly usage and efficiency">

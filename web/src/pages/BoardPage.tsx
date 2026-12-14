@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import type { Filters, Leaderboard } from '../api/types';
 import { boardColumns, downloadCsv, sortRows } from '../lib/boardTable';
 import { GradeChip } from '../components/GradeChip';
-import { fmtEpa, fmtNum, fmtPct, seasonLabel } from '../lib/format';
+import { fmtEpa, fmtMoney, fmtNum, fmtPct, seasonLabel } from '../lib/format';
 import { usePageTitle } from '../lib/usePageTitle';
 import { MAX_COMPARE } from '../lib/compare';
 
@@ -171,6 +171,7 @@ export function BoardPage() {
                     <td className="num key">{fmtEpa(r.epaPerPlay, 3)}</td>
                     <td className="num">{fmtEpa(r.totalEpa, 1)}</td>
                     {board.extraColumns.map((c) => <td key={c} className="num">{fmtExtra(c, r.extra[c])}</td>)}
+                    <td className="num">{fmtMoney(r.currentApyMusd)}</td>
                     <td className="num"><GradeChip grade={r.latestScoutGrade} label="Latest scout grade" /></td>
                   </tr>
                 ))}
@@ -188,6 +189,7 @@ export function BoardPage() {
               <dt>Snap %</dt><dd>Average share of the team's offensive snaps in the games he played.</dd>
               <dt>Target share</dt><dd>Average share of the team's targets in the games he played.</dd>
               <dt>aDOT</dt><dd>Average depth of target: air yards per target.</dd>
+              <dt>APY</dt><dd>Average per year of the player's active contract in the OverTheCap data, in millions.</dd>
               <dt>Scout</dt><dd>The latest overall grade from a scout report on the 20-80 scale, where 50 is an average starter.</dd>
             </dl>
           </details>

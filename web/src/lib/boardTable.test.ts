@@ -14,7 +14,7 @@ const cols = boardColumns(board);
 
 describe('board table sorting', () => {
   it('has one column per cell, extra columns included', () => {
-    expect(cols.map((c) => c.label)).toEqual(['#', 'Player', 'Team', 'G', 'Snap %', 'Targets', 'EPA/play', 'Total EPA', 'aDOT', 'Scout']);
+    expect(cols.map((c) => c.label)).toEqual(['#', 'Player', 'Team', 'G', 'Snap %', 'Targets', 'EPA/play', 'Total EPA', 'aDOT', 'APY', 'Scout']);
   });
 
   it('sorts numbers either way and keeps missing values last', () => {

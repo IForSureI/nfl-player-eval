@@ -8,6 +8,8 @@ import { SearchPage } from './pages/SearchPage';
 // Search is the landing page, so it ships in the first bundle. Every other page loads when opened.
 const PlayerPage = lazy(() => import('./pages/PlayerPage').then((m) => ({ default: m.PlayerPage })));
 const BoardPage = lazy(() => import('./pages/BoardPage').then((m) => ({ default: m.BoardPage })));
+const TeamsPage = lazy(() => import('./pages/TeamsPage').then((m) => ({ default: m.TeamsPage })));
+const TeamPage = lazy(() => import('./pages/TeamPage').then((m) => ({ default: m.TeamPage })));
 const ComparePage = lazy(() => import('./pages/ComparePage').then((m) => ({ default: m.ComparePage })));
 const PrefBoardsPage = lazy(() => import('./pages/PrefBoardsPage').then((m) => ({ default: m.PrefBoardsPage })));
 const PrefBoardPage = lazy(() => import('./pages/PrefBoardPage').then((m) => ({ default: m.PrefBoardPage })));
@@ -27,6 +29,8 @@ export default function App() {
           <Route path="players/:playerId" element={<PlayerPage />} />
           <Route path="board/:position" element={<BoardPage />} />
           <Route path="compare" element={<ComparePage />} />
+          <Route path="teams" element={<TeamsPage />} />
+          <Route path="teams/:team" element={<TeamPage />} />
           <Route path="pref-boards" element={<PrefBoardsPage />} />
           <Route path="pref-boards/:boardId" element={<PrefBoardPage />} />
           <Route path="projections" element={<ProjectionsPage />} />

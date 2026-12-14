@@ -82,3 +82,17 @@ export function signedWith(year: number, team: string) {
   if (parts.length < 2) return `Signed ${year} with the ${team}`;
   return `Signed ${year} with the ${teamName(parts[0])}, now with the ${teamName(parts[parts.length - 1])}`;
 }
+
+/**
+ * The club holding a contract, as a nickname. OverTheCap writes one club ("Falcons") or, after a trade,
+ * the signing club then the current one ("PHI/NE", "IND/SF"), sometimes as abbreviations.
+ */
+export function contractClub(team: string | null | undefined): string | null {
+  if (!team) return null;
+  const last = team.split('/').at(-1)!.trim();
+  return TEAMS[last.toUpperCase()] ?? last;
+}
+
+/** True when his active contract is with another club than the one named, after a release or trade. */
+export const elsewhere = (contractTeam: string | null | undefined, nick: string | null) =>
+  !!contractTeam && !!nick && contractClub(contractTeam) !== nick;

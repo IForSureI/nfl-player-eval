@@ -68,6 +68,7 @@ export function Layout() {
       <div className="folder">
         <nav className="folder-tabs" aria-label="Main">
           <NavLink to="/" end>Players</NavLink>
+          <NavLink to="/teams">Teams</NavLink>
           <NavLink to="/board/WR">Position boards</NavLink>
           <NavLink to="/pref-boards">Draft and FA boards</NavLink>
           <NavLink to="/compare">Compare</NavLink>

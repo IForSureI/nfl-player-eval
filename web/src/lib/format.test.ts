@@ -40,3 +40,16 @@ describe('format helpers', () => {
     expect(seasonLabel(2026, null)).toBe('2026');
   });
 });
+
+describe('contract club', () => {
+  it('reads the current club from OverTheCap team strings', async () => {
+    const { contractClub, elsewhere } = await import('./format');
+    expect(contractClub('Falcons')).toBe('Falcons');
+    expect(contractClub('IND/SF')).toBe('49ers');
+    expect(contractClub('PHI/NE')).toBe('Patriots');
+    expect(elsewhere('IND/SF', '49ers')).toBe(false);
+    expect(elsewhere('Falcons', 'Colts')).toBe(true);
+    expect(elsewhere(null, 'Colts')).toBe(false);
+  });
+});
+
