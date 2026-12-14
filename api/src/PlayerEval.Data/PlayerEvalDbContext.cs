@@ -18,6 +18,9 @@ public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) 
     public DbSet<ScoutReportTrait> ScoutReportTraits => Set<ScoutReportTrait>();
     public DbSet<DataLoad> DataLoads => Set<DataLoad>();
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<ProjectionRun> ProjectionRuns => Set<ProjectionRun>();
+    public DbSet<ProjectionMetric> ProjectionMetrics => Set<ProjectionMetric>();
+    public DbSet<PlayerProjection> PlayerProjections => Set<PlayerProjection>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -90,6 +93,28 @@ public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) 
             e.Property(x => x.DisplayName).HasMaxLength(100);
             e.Property(x => x.PasswordHash).HasMaxLength(400).IsUnicode(false);
             e.Property(x => x.Role).HasMaxLength(10).IsUnicode(false);
+        });
+
+        b.Entity<ProjectionRun>(e =>
+        {
+            e.ToTable("projection_run");
+            e.HasKey(x => x.ProjectionRunId);
+            e.HasIndex(x => x.IsActive).IsUnique().HasFilter("is_active = 1");
+            e.HasMany(x => x.Metrics).WithOne().HasForeignKey(x => x.ProjectionRunId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ProjectionMetric>(e =>
+        {
+            e.ToTable("projection_metric");
+            e.HasKey(x => new { x.ProjectionRunId, x.Metric });
+        });
+
+        b.Entity<PlayerProjection>(e =>
+        {
+            e.ToTable("player_projection");
+            e.HasKey(x => new { x.ProjectionRunId, x.PlayerId, x.Metric });
+            e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId);
+            e.HasOne<ProjectionRun>().WithMany().HasForeignKey(x => x.ProjectionRunId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<DataLoad>(e =>

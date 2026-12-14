@@ -1,7 +1,8 @@
 """CLI: python -m player_eval_etl [run|migrate|reconcile] [--refresh]
 
-run        download (cached), migrate, transform, load, reconcile
+run        download (cached), migrate, transform, load, project, reconcile
 migrate    apply schema migrations and create the API login only
+project    fit and write a new projection run only (data must already be loaded)
 reconcile  re-run reconciliation against the database without loading
 """
 
@@ -12,7 +13,7 @@ import sys
 
 import pandas as pd
 
-from . import extract, load, migrate, reconcile, transform
+from . import extract, load, load_projections, migrate, projections, reconcile, transform
 from .config import Settings, source_urls
 from .db import connect
 
@@ -78,7 +79,7 @@ def load_log_entries(settings, manifest, src, players, weeks, contracts, rej) ->
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="player_eval_etl")
-    parser.add_argument("command", choices=["run", "migrate", "reconcile"], nargs="?", default="run")
+    parser.add_argument("command", choices=["run", "migrate", "project", "reconcile"], nargs="?", default="run")
     parser.add_argument("--refresh", action="store_true", help="re-download files even if cached")
     args = parser.parse_args(argv)
     settings = Settings()
@@ -100,7 +101,19 @@ def main(argv: list[str] | None = None) -> int:
             entries = load_log_entries(settings, manifest, src, players, weeks, contracts, rej)
             load.load_all(conn, players, weeks, seasons, contracts, entries)
             print("load committed")
-        checks = reconcile.frame_checks(src["stats"], src["snaps"], src["players"], weeks, seasons)
+        checks = []
+        if args.command in ("run", "project"):
+            results, proj, run = projections.run_projections(weeks, src["players"], settings.seasons)
+            run_id = load_projections.write_run(conn, run, results, proj)
+            print(f"projection run {run_id}: {len(proj)} projections for {run['target_season']}")
+            for r in results:
+                verdict = "beats" if r.model_mae < r.baseline_mae else "does NOT beat"
+                print(f"  {r.metric}: model MAE {r.model_mae:.4f} vs last-season baseline {r.baseline_mae:.4f} "
+                      f"({verdict} baseline, n={r.n_validation}, band coverage {r.band_coverage:.0%})")
+            checks += load_projections.projection_checks(conn, run_id, proj, results)
+            if args.command == "project":
+                return 0 if reconcile.report(checks) else 1
+        checks += reconcile.frame_checks(src["stats"], src["snaps"], src["players"], weeks, seasons)
         checks += reconcile.db_checks(conn, players, weeks, seasons, contracts)
     return 0 if reconcile.report(checks) else 1
 

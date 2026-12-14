@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api/client';
 import type { Role, User } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '../auth/useAuth';
 
 const ROLES: Role[] = ['Scout', 'Analyst', 'Coach', 'Admin'];
 const blank = { username: '', displayName: '', role: 'Scout' as Role, password: '' };

@@ -1,5 +1,5 @@
 import type {
-  CreateUserRequest, DataLoad, Filters, Leaderboard, LoginResponse, PagedResult, PlayerProfile, PlayerSummary,
+  CreateUserRequest, DataLoad, PlayerProjections, ProjectionBoard, ProjectionRun, Filters, Leaderboard, LoginResponse, PagedResult, PlayerProfile, PlayerSummary,
   ScoutingConfig, ScoutReport, ScoutReportRequest, UpdateUserRequest, User,
 } from './types';
 
@@ -76,5 +76,10 @@ export const api = {
     request<ScoutReport>(`/api/scout-reports/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteScoutReport: (id: number) => request<void>(`/api/scout-reports/${id}`, { method: 'DELETE' }),
   filters: () => request<Filters>('/api/meta/filters'),
+  playerProjections: (id: string) => request<PlayerProjections>(`/api/players/${encodeURIComponent(id)}/projections`),
+  projectionRuns: () => request<ProjectionRun[]>('/api/projections/runs'),
+  activateRun: (id: number) => request<void>(`/api/projections/runs/${id}/activate`, { method: 'POST' }),
+  projectionBoard: (p: { metric: string; position?: string; limit?: number }) =>
+    request<ProjectionBoard>(`/api/projections${qs(p)}`),
   dataLoads: () => request<DataLoad[]>('/api/meta/data-loads'),
 };

@@ -11,7 +11,7 @@ namespace PlayerEval.Api.Controllers;
 [Route("api/players")]
 [Produces("application/json")]
 [Authorize(Policy = Policies.Read)]
-public class PlayersController(IPlayerQueries players, IScoutReportService reports) : ControllerBase
+public class PlayersController(IPlayerQueries players, IScoutReportService reports, IProjectionQueries projections) : ControllerBase
 {
     /// <summary>Search players by name, position (group or exact position) and current team.</summary>
     [HttpGet]
@@ -38,6 +38,14 @@ public class PlayersController(IPlayerQueries players, IScoutReportService repor
     [HttpGet("{playerId}/scout-reports")]
     public async Task<ActionResult<IReadOnlyList<ScoutReportDto>>> ScoutReports([RegularExpression(Ids.GsisPattern)] string playerId, CancellationToken ct) =>
         Ok(await reports.ListForPlayerAsync(playerId, ct));
+
+    /// <summary>
+    /// Next-season projections for a player from the active model run, with the 80% error band and the
+    /// model's validation error next to the naive last-season baseline.
+    /// </summary>
+    [HttpGet("{playerId}/projections")]
+    public async Task<ActionResult<PlayerProjectionsDto>> Projections([RegularExpression(Ids.GsisPattern)] string playerId, CancellationToken ct) =>
+        Ok(await projections.GetForPlayerAsync(playerId, ct));
 }
 
 internal static class Ids

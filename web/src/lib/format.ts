@@ -34,3 +34,11 @@ export const todayIso = () => {
   const off = d.getTimezoneOffset();
   return new Date(d.getTime() - off * 60_000).toISOString().slice(0, 10);
 };
+
+/** Shares print as percentages, EPA per play keeps its sign. */
+export const fmtMetric = (metric: string, v: number | null | undefined) =>
+  metric === 'epa_per_play' ? fmtEpa(v, 3) : fmtPct(v, 1);
+
+/** Errors on shares read better as percentage points. */
+export const fmtError = (metric: string, v: number) =>
+  metric === 'epa_per_play' ? v.toFixed(3) : `${(v * 100).toFixed(2)} pts`;

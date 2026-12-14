@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { api } from '../api/client';
 import type { DataLoad } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '../auth/useAuth';
 import { can } from '../auth/permissions';
 
 export function Layout() {
@@ -26,6 +26,7 @@ export function Layout() {
         <nav aria-label="Main">
           <NavLink to="/" end>Search</NavLink>
           <NavLink to="/board/WR">Position boards</NavLink>
+          <NavLink to="/projections">Projections</NavLink>
           {can(user, 'manageUsers') && <NavLink to="/users">Users</NavLink>}
         </nav>
         {user && (

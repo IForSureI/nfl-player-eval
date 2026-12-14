@@ -75,6 +75,36 @@ public static class TestData
             new Contract { PlayerId = Back, Team = "Colts", YearSigned = 2023, Years = 3, ValueMusd = 42m, ApyMusd = 14m, GuaranteedMusd = 19.348m, ApyCapPct = 0.062m, IsActive = false },
             new Contract { PlayerId = Back, Team = "Colts", YearSigned = 2026, Years = 2, ValueMusd = 44m, ApyMusd = 22m, GuaranteedMusd = 23m, ApyCapPct = 0.073m, IsActive = true });
 
+        // Two projection runs. Run 1 is active. Carry share deliberately does not beat its baseline.
+        db.ProjectionRuns.AddRange(
+            new ProjectionRun
+            {
+                ModelName = "ridge-v1", TargetSeason = 2026, TrainPairs = "2023->2024", ValidationPair = "2024->2025",
+                CreatedAtUtc = new DateTime(2026, 12, 1), IsActive = true,
+                Metrics =
+                [
+                    new ProjectionMetric { Metric = "target_share", NTrain = 300, NValidation = 290, ModelMae = 0.028, BaselineMae = 0.030, BandLow = -0.05, BandHigh = 0.04, BandCoverage = 0.8 },
+                    new ProjectionMetric { Metric = "carry_share", NTrain = 90, NValidation = 85, ModelMae = 0.091, BaselineMae = 0.088, BandLow = -0.13, BandHigh = 0.13, BandCoverage = 0.79 },
+                    new ProjectionMetric { Metric = "epa_per_play", NTrain = 170, NValidation = 160, ModelMae = 0.11, BaselineMae = 0.14, BandLow = -0.18, BandHigh = 0.15, BandCoverage = 0.79 },
+                ],
+            },
+            new ProjectionRun
+            {
+                ModelName = "ridge-v0", TargetSeason = 2026, TrainPairs = "2023->2024", ValidationPair = "2024->2025",
+                CreatedAtUtc = new DateTime(2026, 11, 1), IsActive = false,
+                Metrics = [new ProjectionMetric { Metric = "target_share", NTrain = 300, NValidation = 290, ModelMae = 0.031, BaselineMae = 0.030, BandLow = -0.06, BandHigh = 0.05, BandCoverage = 0.8 }],
+            });
+        db.SaveChanges();
+        var activeRun = db.ProjectionRuns.Single(r => r.IsActive).ProjectionRunId;
+        var old = db.ProjectionRuns.Single(r => !r.IsActive).ProjectionRunId;
+        db.PlayerProjections.AddRange(
+            Proj(activeRun, ReceiverA, "target_share", "WR", 0.21, 0.20),
+            Proj(activeRun, ReceiverB, "target_share", "WR", 0.24, 0.23),
+            Proj(activeRun, Back, "target_share", "RB", 0.07, 0.07),
+            Proj(activeRun, ReceiverA, "epa_per_play", "WR", 0.42, 0.50),
+            Proj(activeRun, Back, "carry_share", "RB", 0.55, 0.60),
+            Proj(old, ReceiverA, "target_share", "WR", 0.19, 0.20));
+
         db.DataLoads.Add(new DataLoad
         {
             SourceName = "players", SourceUrl = "https://example.test/players.csv",
@@ -82,6 +112,12 @@ public static class TestData
         });
         db.SaveChanges();
     }
+
+    private static PlayerProjection Proj(int run, string id, string metric, string group, double projected, double last) => new()
+    {
+        ProjectionRunId = run, PlayerId = id, Metric = metric, Season = 2026, PositionGroup = group, Projected = projected,
+        BandLow = projected - 0.05, BandHigh = projected + 0.04, LastSeasonValue = last, LastSeasonVolume = 100,
+    };
 
     private static Player P(string id, string name, string group, string team, DateOnly? birth) => new()
     {

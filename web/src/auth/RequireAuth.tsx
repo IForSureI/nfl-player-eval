@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { can, type Permission } from './permissions';
-import { useAuth } from './AuthContext';
+import { useAuth } from './useAuth';
 
 export function RequireAuth({ children, permission }: { children: ReactNode; permission?: Permission }) {
   const { user } = useAuth();

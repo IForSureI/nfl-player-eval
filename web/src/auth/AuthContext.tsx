@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { api, configureAuth } from '../api/client';
 import type { User } from '../api/types';
+import { AuthContext } from './useAuth';
 
 interface Session {
   token: string;
@@ -8,14 +9,7 @@ interface Session {
   user: User;
 }
 
-interface AuthState {
-  user: User | null;
-  signIn: (username: string, password: string) => Promise<void>;
-  signOut: () => void;
-}
-
 const STORAGE_KEY = 'player-eval.session';
-const AuthContext = createContext<AuthState | null>(null);
 
 // sessionStorage clears when the tab closes. Tokens also expire on the server after 8 hours.
 function loadSession(): Session | null {
@@ -48,10 +42,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ user: session?.user ?? null, signIn, signOut }), [session, signIn, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthState {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
-  return ctx;
 }

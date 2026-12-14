@@ -80,6 +80,22 @@ public class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(created.AuthorUserId, updated.AuthorUserId);
     }
 
+    // ManageProjections policy: Analyst and Admin activate runs. Everyone signed in can read them.
+    [Theory]
+    [InlineData("analyst", HttpStatusCode.NoContent)]
+    [InlineData("admin", HttpStatusCode.NoContent)]
+    [InlineData("scout", HttpStatusCode.Forbidden)]
+    [InlineData("coach", HttpStatusCode.Forbidden)]
+    [InlineData("anon", HttpStatusCode.Unauthorized)]
+    public async Task Manage_projections_policy(string who, HttpStatusCode expected)
+    {
+        var runs = await (await As("coach").GetAsync("/api/projections/runs")).ReadAs<List<ProjectionRunDto>>();
+        var active = runs.Single(r => r.IsActive).ProjectionRunId;
+        Assert.Equal(expected, (await As(who).PostAsync($"/api/projections/runs/{active}/activate", null)).StatusCode);
+        var read = await As(who).GetAsync($"/api/players/{TestData.ReceiverA}/projections");
+        Assert.Equal(who == "anon" ? HttpStatusCode.Unauthorized : HttpStatusCode.OK, read.StatusCode);
+    }
+
     // ManageUsers policy: Admin only.
     [Theory]
     [InlineData("admin", HttpStatusCode.OK)]

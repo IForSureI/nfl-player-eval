@@ -186,3 +186,17 @@ td.neg { color: var(--neg); }
 .label-text { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .author-name { min-height: 36px; display: flex; align-items: center; font-weight: 600; }
 .user-form { margin-top: 20px; }
+
+/* projections */
+.projection-intro { margin: 0 0 10px; max-width: 90ch; }
+.projection-table th[scope="row"] { text-align: left; font-weight: 600; white-space: nowrap; }
+.interval { width: 200px; height: 34px; display: block; }
+.interval .band { fill: #cfe2fb; }
+.interval .point { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+.interval .last { stroke: var(--ink); stroke-width: 2; }
+.interval .zero { stroke: #9aa1ab; stroke-dasharray: 2 2; }
+.verdict { font-weight: 700; font-size: 0.8rem; padding: 2px 6px; border-radius: 3px; }
+.verdict.good { background: #e1efe0; color: #24521f; }
+.verdict.bad { background: #f7d9d6; color: #8a2a22; }
+.verdict-text.good { color: #24521f; }
+.verdict-text.bad { color: #8a2a22; }

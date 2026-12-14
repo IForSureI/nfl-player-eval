@@ -48,3 +48,13 @@ public interface IUserService
     /// <summary>Creates the user if the username is free. Used by the environment-driven demo seed.</summary>
     Task<bool> EnsureAsync(string username, string displayName, string role, string password, CancellationToken ct);
 }
+
+public interface IProjectionQueries
+{
+    Task<IReadOnlyList<ProjectionRunDto>> ListRunsAsync(CancellationToken ct);
+    /// <summary>Makes one run the active run. Returns false if the run does not exist.</summary>
+    Task<bool> ActivateAsync(int runId, CancellationToken ct);
+    Task<PlayerProjectionsDto> GetForPlayerAsync(string playerId, CancellationToken ct);
+    /// <summary>Null when there is no active run or the metric is unknown.</summary>
+    Task<ProjectionBoardDto?> GetBoardAsync(string metric, string? position, int limit, CancellationToken ct);
+}

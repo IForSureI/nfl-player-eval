@@ -168,3 +168,45 @@ public class AppUser
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? LastLoginUtc { get; set; }
 }
+
+public class ProjectionRun
+{
+    public int ProjectionRunId { get; set; }
+    public string ModelName { get; set; } = "";
+    public short TargetSeason { get; set; }
+    public string TrainPairs { get; set; } = "";
+    public string ValidationPair { get; set; } = "";
+    public string? Notes { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public bool IsActive { get; set; }
+    public List<ProjectionMetric> Metrics { get; set; } = [];
+}
+
+/// <summary>Validation errors of one metric in one run, next to the naive last-season baseline.</summary>
+public class ProjectionMetric
+{
+    public int ProjectionRunId { get; set; }
+    public string Metric { get; set; } = "";
+    public int NTrain { get; set; }
+    public int NValidation { get; set; }
+    public double ModelMae { get; set; }
+    public double BaselineMae { get; set; }
+    public double BandLow { get; set; }
+    public double BandHigh { get; set; }
+    public double BandCoverage { get; set; }
+}
+
+public class PlayerProjection
+{
+    public int ProjectionRunId { get; set; }
+    public string PlayerId { get; set; } = "";
+    public Player? Player { get; set; }
+    public string Metric { get; set; } = "";
+    public short Season { get; set; }
+    public string PositionGroup { get; set; } = "";
+    public double Projected { get; set; }
+    public double BandLow { get; set; }
+    public double BandHigh { get; set; }
+    public double LastSeasonValue { get; set; }
+    public int LastSeasonVolume { get; set; }
+}

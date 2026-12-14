@@ -219,3 +219,68 @@ export interface UpdateUserRequest {
   isActive?: boolean;
   password?: string;
 }
+
+export interface ProjectionMetric {
+  metric: string;
+  label: string;
+  nTrain: number;
+  nValidation: number;
+  modelMae: number;
+  baselineMae: number;
+  beatsBaseline: boolean;
+  bandLow: number;
+  bandHigh: number;
+  bandCoverage: number;
+}
+
+export interface ProjectionRun {
+  projectionRunId: number;
+  modelName: string;
+  targetSeason: number;
+  trainPairs: string;
+  validationPair: string;
+  notes: string | null;
+  createdAtUtc: string;
+  isActive: boolean;
+  metrics: ProjectionMetric[];
+}
+
+export interface PlayerProjection {
+  metric: string;
+  label: string;
+  season: number;
+  projected: number;
+  bandLow: number;
+  bandHigh: number;
+  lastSeasonValue: number;
+  lastSeasonVolume: number;
+  validation: ProjectionMetric;
+}
+
+export interface PlayerProjections {
+  playerId: string;
+  run: ProjectionRun | null;
+  projections: PlayerProjection[];
+}
+
+export interface ProjectionRow {
+  rank: number;
+  playerId: string;
+  displayName: string;
+  team: string | null;
+  positionGroup: string;
+  projected: number;
+  bandLow: number;
+  bandHigh: number;
+  lastSeasonValue: number;
+  lastSeasonVolume: number;
+}
+
+export interface ProjectionBoard {
+  metric: string;
+  label: string;
+  position: string | null;
+  season: number;
+  validation: ProjectionMetric;
+  rows: ProjectionRow[];
+}

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
-import type { PlayerProfile, ScoutingConfig, ScoutReport } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
+import type { PlayerProfile, PlayerProjections, ScoutingConfig, ScoutReport } from '../api/types';
+import { useAuth } from '../auth/useAuth';
 import { can, canChangeReport } from '../auth/permissions';
 import { GradeChip } from '../components/GradeChip';
+import { ProjectionPanel } from '../components/ProjectionPanel';
 import { ScoutReportForm } from '../components/ScoutReportForm';
 import { SeasonTable } from '../components/SeasonTable';
 import { WeeklyChart } from '../components/WeeklyChart';
@@ -23,6 +24,7 @@ function PlayerView({ playerId }: { playerId: string }) {
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [reports, setReports] = useState<ScoutReport[]>([]);
   const [config, setConfig] = useState<ScoutingConfig | null>(null);
+  const [projections, setProjections] = useState<PlayerProjections | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -35,6 +37,7 @@ function PlayerView({ playerId }: { playerId: string }) {
       .catch((e) => setError(e instanceof ApiError && e.status === 404 ? 'Player not found.' : String(e.message)));
     loadReports().catch(() => setReports([]));
     api.scoutingConfig().then(setConfig).catch(() => setConfig(null));
+    api.playerProjections(playerId).then(setProjections).catch(() => setProjections(null));
   }, [playerId, loadReports]);
 
   async function onDelete(r: ScoutReport) {
@@ -87,6 +90,11 @@ function PlayerView({ playerId }: { playerId: string }) {
         <h2 id="usage-title">Usage and efficiency</h2>
         <SeasonTable group={profile.scoutingGroup} seasons={profile.seasons} />
         {profile.weeklySeason && <WeeklyChart season={profile.weeklySeason} weeks={profile.weekly} />}
+      </section>
+
+      <section aria-labelledby="proj-title" className="panel">
+        <h2 id="proj-title">Projection</h2>
+        <ProjectionPanel data={projections} />
       </section>
 
       <section aria-labelledby="scout-title" className="panel">
