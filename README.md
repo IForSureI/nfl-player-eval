@@ -4,7 +4,11 @@ I built a small football operations system for evaluating NFL players. It pulls 
 
 It is the kind of tool a front office uses to put scouting, analytics and contract data in one place. Scouting writes reports and ranks players. Analytics owns the projections. Coaches read. Everyone sees the same player record.
 
-![Player profile for Jonathan Taylor with three seasons of usage, a weekly chart, a 2026 projection with its error band, scout reports and contracts](docs/screenshots/player-profile.png)
+**Try it: [iforsurei.github.io/nfl-player-eval](https://iforsurei.github.io/nfl-player-eval/).** It opens in the browser with nothing to install and no sign-in. The live demo is a read-only copy of the app with a snapshot of the data, so you can search players, open any player's file, and browse the position boards, projections and the demo board. Writing reports, editing boards and managing users need the full app, which you run yourself (see [Run it](#run-it)).
+
+The football research behind it lives in my [NFL Analytics Portfolio](https://github.com/IForSureI/NFL-Analytics): 17 studies on nflverse data, including the fourth-down model and the sack market study.
+
+![Player file for Jonathan Taylor: the 2026 carry-share projection with its band and verdict, three seasons of usage, his contract, the weekly chart, scout reports and contract history](docs/screenshots/player-profile.png)
 
 More screenshots:
 
@@ -23,7 +27,9 @@ This is an independent project. It is not affiliated with, endorsed by or connec
 
 ## What's new
 
-This version adds three things.
+The latest version adds the live demo and a new design. Each page is laid out like a sheet in an evaluation folder, and a player's file leads with the 2026 projection. The app no longer shows player photos.
+
+The version before it added three things.
 
 1. **Sign-in and roles.** Users sign in with a username and password. Each user has one role: Scout, Analyst, Coach or Admin. The API enforces what each role can do.
 2. **Next-season projections.** A Python model projects 2026 target share, carry share and EPA per play from the prior season. I validated it against a naive baseline and report where it wins and where it loses.
@@ -38,6 +44,14 @@ This version adds three things.
 - **Projections.** Each player's 2026 projection with an 80% error band, last season's value, and the model's validation error next to the baseline's. Analysts pick which model run the app shows.
 - **Draft and free-agent boards.** Tiers, ranked entries, drag and drop, keyboard move buttons, a scout grade roll-up per player and a change history.
 - **User admin.** Admins add users, change roles and deactivate accounts.
+
+## Live demo
+
+The demo is the same React app built with `VITE_DEMO=true`. Instead of calling the API, its client reads JSON files that `tools/export_demo_data.py` exported from the running API, so every number matches the full app. It needs no server, so GitHub Pages hosts it. The `Live demo` workflow rebuilds and publishes it on every push to `main`.
+
+- Search, paging and the position boards' minimum-volume filter run in the browser with the same rules as the API. The snapshot holds each board at its default minimum, so the demo can raise the minimum but not lower it.
+- Everyone browses as a read-only guest with the Coach role's view, so no write buttons show.
+- The snapshot is from the same data pull as the rest of this README (2026-12-14 UTC). To refresh it, start the stack and run `python tools/export_demo_data.py --out web/demo/demo-data` with `SEED_ADMIN_PASSWORD` set.
 
 ## Run it
 
@@ -187,7 +201,9 @@ api/src/PlayerEval.Core     entities, DTOs, roles and policies, the 20-80 scale,
 api/src/PlayerEval.Data     EF Core DbContext and services for players, reports, users, projections and boards
 api/src/PlayerEval.Api      controllers, JWT setup, policies, rate limiting, OpenAPI, demo user seed
 api/tests/PlayerEval.Api.Tests   xUnit tests that host the real API in memory
-web/src/                pages, components, auth, typed API client
+web/src/                pages, components, auth, typed API client (live and demo)
+web/demo/demo-data/     the data snapshot the live demo reads
+tools/export_demo_data.py   exports that snapshot from the running API
 docs/screenshots/       the screenshots above
 ```
 
