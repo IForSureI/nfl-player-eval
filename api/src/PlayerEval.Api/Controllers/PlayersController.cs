@@ -1,0 +1,44 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+using PlayerEval.Core.Abstractions;
+using PlayerEval.Core.Dtos;
+
+namespace PlayerEval.Api.Controllers;
+
+[ApiController]
+[Route("api/players")]
+[Produces("application/json")]
+public class PlayersController(IPlayerQueries players, IScoutReportService reports) : ControllerBase
+{
+    /// <summary>Search players by name, position (group or exact position) and current team.</summary>
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<PlayerSummaryDto>>> Search(
+        [FromQuery, StringLength(60)] string? q,
+        [FromQuery, RegularExpression("^[A-Za-z]{1,4}$")] string? position,
+        [FromQuery, RegularExpression("^[A-Za-z]{2,3}$")] string? team,
+        [FromQuery, Range(1, 10_000)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 25,
+        CancellationToken ct = default) =>
+        Ok(await players.SearchAsync(new PlayerSearchQuery(q, position, team, page, pageSize), ct));
+
+    /// <summary>Bio, last three regular seasons, weekly usage for the latest season, contracts and scout reports.</summary>
+    [HttpGet("{playerId}")]
+    [ProducesResponseType<PlayerProfileDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlayerProfileDto>> Get([RegularExpression(Ids.GsisPattern)] string playerId, CancellationToken ct)
+    {
+        var profile = await players.GetProfileAsync(playerId, ct);
+        return profile is null ? NotFound() : Ok(profile);
+    }
+
+    /// <summary>All scout reports for a player, newest first.</summary>
+    [HttpGet("{playerId}/scout-reports")]
+    public async Task<ActionResult<IReadOnlyList<ScoutReportDto>>> ScoutReports([RegularExpression(Ids.GsisPattern)] string playerId, CancellationToken ct) =>
+        Ok(await reports.ListForPlayerAsync(playerId, ct));
+}
+
+internal static class Ids
+{
+    /// <summary>nflverse gsis_id, for example 00-0036442.</summary>
+    public const string GsisPattern = @"^\d{2}-\d{7}$";
+}

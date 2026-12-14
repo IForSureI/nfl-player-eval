@@ -1,0 +1,19 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using PlayerEval.Core.Abstractions;
+using PlayerEval.Data.Queries;
+
+namespace PlayerEval.Data;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddPlayerEvalData(this IServiceCollection services, string connectionString)
+    {
+        services.AddDbContext<PlayerEvalDbContext>(o => o.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3)));
+        services.AddScoped<IPlayerQueries, PlayerQueries>();
+        services.AddScoped<ILeaderboardQueries, LeaderboardQueries>();
+        services.AddScoped<IScoutReportService, ScoutReportService>();
+        services.AddSingleton(TimeProvider.System);
+        return services;
+    }
+}

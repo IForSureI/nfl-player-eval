@@ -1,0 +1,105 @@
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using PlayerEval.Core.Entities;
+
+namespace PlayerEval.Data;
+
+/// <summary>
+/// EF Core mapping onto the schema in db/migrations. The T-SQL scripts are the source of truth
+/// for SQL Server. Table and column names are snake_case to match them.
+/// </summary>
+public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) : DbContext(options)
+{
+    public DbSet<Player> Players => Set<Player>();
+    public DbSet<PlayerWeek> PlayerWeeks => Set<PlayerWeek>();
+    public DbSet<PlayerSeason> PlayerSeasons => Set<PlayerSeason>();
+    public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<ScoutReport> ScoutReports => Set<ScoutReport>();
+    public DbSet<ScoutReportTrait> ScoutReportTraits => Set<ScoutReportTrait>();
+    public DbSet<DataLoad> DataLoads => Set<DataLoad>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<Player>(e =>
+        {
+            e.ToTable("player");
+            e.HasKey(x => x.PlayerId);
+            e.Property(x => x.PlayerId).HasMaxLength(10).IsUnicode(false);
+            e.Property(x => x.DisplayName).HasMaxLength(100);
+            e.Property(x => x.College).HasMaxLength(200);
+            e.HasMany(x => x.Seasons).WithOne(x => x.Player).HasForeignKey(x => x.PlayerId);
+            e.HasMany(x => x.Weeks).WithOne().HasForeignKey(x => x.PlayerId);
+            e.HasMany(x => x.Contracts).WithOne().HasForeignKey(x => x.PlayerId);
+            e.HasMany(x => x.ScoutReports).WithOne(x => x.Player).HasForeignKey(x => x.PlayerId);
+        });
+
+        b.Entity<PlayerWeek>(e =>
+        {
+            e.ToTable("player_week");
+            e.HasKey(x => new { x.PlayerId, x.Season, x.Week });
+            e.Property(x => x.OffensePct).HasPrecision(5, 4);
+            e.Property(x => x.DefensePct).HasPrecision(5, 4);
+            e.Property(x => x.Sacks).HasPrecision(4, 1);
+        });
+
+        b.Entity<PlayerSeason>(e =>
+        {
+            e.ToTable("player_season");
+            e.HasKey(x => new { x.PlayerId, x.Season });
+            e.Property(x => x.OffensePctAvg).HasPrecision(5, 4);
+            e.Property(x => x.Sacks).HasPrecision(5, 1);
+        });
+
+        b.Entity<Contract>(e =>
+        {
+            e.ToTable("contract");
+            e.HasKey(x => x.ContractId);
+            e.Property(x => x.Team).HasMaxLength(40);
+            e.Property(x => x.ValueMusd).HasPrecision(9, 3);
+            e.Property(x => x.ApyMusd).HasPrecision(9, 3);
+            e.Property(x => x.GuaranteedMusd).HasPrecision(9, 3);
+            e.Property(x => x.ApyCapPct).HasPrecision(6, 4);
+        });
+
+        b.Entity<ScoutReport>(e =>
+        {
+            e.ToTable("scout_report");
+            e.HasKey(x => x.ScoutReportId);
+            e.Property(x => x.Author).HasMaxLength(100);
+            e.Property(x => x.PositionGroup).HasMaxLength(5).IsUnicode(false);
+            e.Property(x => x.Projection).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.Summary).HasMaxLength(4000);
+            e.HasMany(x => x.Traits).WithOne().HasForeignKey(x => x.ScoutReportId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ScoutReportTrait>(e =>
+        {
+            e.ToTable("scout_report_trait");
+            e.HasKey(x => new { x.ScoutReportId, x.Trait });
+            e.Property(x => x.Trait).HasMaxLength(40).IsUnicode(false);
+        });
+
+        b.Entity<DataLoad>(e =>
+        {
+            e.ToTable("data_load");
+            e.HasKey(x => x.DataLoadId);
+        });
+
+        // PlayerId -> player_id, OffensePctAvg -> offense_pct_avg, and so on.
+        foreach (var entity in b.Model.GetEntityTypes())
+            foreach (var property in entity.GetProperties())
+                property.SetColumnName(ToSnakeCase(property.Name));
+    }
+
+    public static string ToSnakeCase(string name)
+    {
+        var sb = new StringBuilder(name.Length + 8);
+        for (var i = 0; i < name.Length; i++)
+        {
+            var c = name[i];
+            if (char.IsUpper(c) && i > 0) sb.Append('_');
+            sb.Append(char.ToLowerInvariant(c));
+        }
+        return sb.ToString();
+    }
+}
