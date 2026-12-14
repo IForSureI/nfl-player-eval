@@ -4,7 +4,7 @@ The demo build of the web app (VITE_DEMO=true) reads these files instead of call
 so it can be hosted on GitHub Pages with no server, no database and no sign-in.
 
 Usage (with the stack running and a seeded user in .env):
-    python tools/export_demo_data.py --out web/public/demo-data
+    python tools/export_demo_data.py --out web/demo/demo-data
 
 Everything comes from the API's own responses, so the demo shows the same numbers as the app.
 Player photos stay links to nflverse's headshot URLs. No image is copied into the snapshot.
@@ -54,7 +54,7 @@ def write(path: Path, data) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://localhost:5080")
-    ap.add_argument("--out", default="web/public/demo-data")
+    ap.add_argument("--out", default="web/demo/demo-data")
     ap.add_argument("--user", default="admin")
     ap.add_argument("--password-env", default="SEED_ADMIN_PASSWORD")
     args = ap.parse_args()

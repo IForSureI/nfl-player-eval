@@ -82,8 +82,19 @@ def test_projections_target_the_next_season_and_shares_stay_in_range():
     assert (proj["season"] == 2026).all()
     shares = proj[proj["metric"] != "epa_per_play"]
     assert shares["projected"].between(0, 1).all()
+    assert shares["band_low"].between(0, 1).all() and shares["band_high"].between(0, 1).all()
     assert (proj["band_low"] <= proj["projected"]).all() and (proj["projected"] <= proj["band_high"]).all()
     assert not proj.duplicated(["player_id", "metric"]).any()
+
+
+def test_held_out_coverage_is_not_true_by_construction():
+    rng = np.random.default_rng(1)
+    resid = rng.normal(size=400)
+    cov = pj.held_out_coverage(resid)
+    assert 0.7 <= cov <= 0.9
+    assert cov == pj.held_out_coverage(resid)  # seeded, so the same data gives the same answer
+    # With a few extreme points, held-out edges miss more of them than in-sample edges would.
+    assert pj.held_out_coverage(np.r_[np.zeros(20), [-50.0, 50.0]]) < 1.0
 
 
 def test_projections_need_three_seasons():
