@@ -42,20 +42,21 @@ export function WeeklyChart({ season, weeks }: Props) {
     <figure className="chart">
       <figcaption id={titleId} className="chart-title">
         {season} weekly usage and efficiency
-        <span className="muted"> · regular season, {weeks.length} games</span>
+        <span className="chart-sub">, regular season, {weeks.length} games</span>
       </figcaption>
       <div className="chart-readout" aria-live="polite">
         {hover ? (
           <>
             <strong>Week {hover.week}</strong>
-            {hover.opponent ? ` vs ${hover.opponent}` : ''} · snaps {hover.offenseSnaps ?? '–'} (
-            {fmtPct(hover.offenseSnapShare)}) · {hover.targets} tgt · {hover.carries} car
-            {hover.attempts ? ` · ${hover.attempts} att` : ''} · EPA {fmtEpa(hover.totalEpa)}
+            {hover.opponent ? ` vs ${hover.opponent}` : ''}: {hover.offenseSnaps ?? '–'} snaps (
+            {fmtPct(hover.offenseSnapShare)}), {hover.targets} targets, {hover.carries} carries
+            {hover.attempts ? `, ${hover.attempts} attempts` : ''}, EPA {fmtEpa(hover.totalEpa)}
           </>
         ) : (
-          <>Avg snap share {fmtPct(avgShare)} · total EPA {fmtEpa(totalEpa, 1)}. Hover a week for detail.</>
+          <>Average snap share {fmtPct(avgShare)}, total EPA {fmtEpa(totalEpa, 1)}. Hover or focus a week for detail.</>
         )}
       </div>
+      <div className="chart-scroll">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
@@ -67,7 +68,7 @@ export function WeeklyChart({ season, weeks }: Props) {
           Bars show offense snap share by week and total EPA by week. The table below lists every value.
         </desc>
         {/* panel 1: snap share */}
-        <text x={0} y={10} className="axis-label">Snap share</text>
+        <text x={PAD_L + 2} y={10} className="axis-label">Snap share</text>
         {[0, 0.5, 1].map((t) => (
           <g key={t}>
             <line x1={PAD_L} x2={W - PAD_R} y1={PANEL - t * (PANEL - 16)} y2={PANEL - t * (PANEL - 16)} className="grid" />
@@ -77,13 +78,13 @@ export function WeeklyChart({ season, weeks }: Props) {
         {weeks.map((w) => {
           const h = (w.offenseSnapShare ?? 0) * (PANEL - 16);
           return (
-            <rect key={`s${w.week}`} x={x(w.week)} y={PANEL - h} width={barW} height={Math.max(h, 0)} rx={2}
+            <rect key={`s${w.week}`} x={x(w.week)} y={PANEL - h} width={barW} height={Math.max(h, 0)}
               className={`bar-usage${hover?.week === w.week ? ' is-hover' : ''}`} />
           );
         })}
 
         {/* panel 2: EPA, diverging at zero */}
-        <text x={0} y={top2 - 6} className="axis-label">Total EPA</text>
+        <text x={PAD_L + 2} y={top2 - 8} className="axis-label">Total EPA</text>
         <line x1={PAD_L} x2={W - PAD_R} y1={zeroY} y2={zeroY} className="zero" />
         <text x={PAD_L - 6} y={top2 + 4} className="tick" textAnchor="end">{fmtEpa(epaMax, 0)}</text>
         <text x={PAD_L - 6} y={zeroY + 4} className="tick" textAnchor="end">0</text>
@@ -92,7 +93,7 @@ export function WeeklyChart({ season, weeks }: Props) {
           const v = w.totalEpa ?? 0;
           const y = v >= 0 ? epaY(v) : zeroY;
           return (
-            <rect key={`e${w.week}`} x={x(w.week)} y={y} width={barW} height={Math.abs(epaY(v) - zeroY)} rx={2}
+            <rect key={`e${w.week}`} x={x(w.week)} y={y} width={barW} height={Math.abs(epaY(v) - zeroY)}
               className={`${v >= 0 ? 'bar-pos' : 'bar-neg'}${hover?.week === w.week ? ' is-hover' : ''}`} />
           );
         })}
@@ -110,6 +111,12 @@ export function WeeklyChart({ season, weeks }: Props) {
           </rect>
         ))}
       </svg>
+      </div>
+      <p className="chart-legend" aria-hidden="true">
+        <span><i className="swatch use" />Snap share</span>
+        <span><i className="swatch pos" />Positive EPA week</span>
+        <span><i className="swatch neg" />Negative EPA week</span>
+      </p>
       <details className="chart-table">
         <summary>Show data table</summary>
         <table>

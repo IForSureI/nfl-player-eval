@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
+import { RegTarget } from '../components/Layout';
 import { useAuth } from '../auth/useAuth';
 
 export function LoginPage() {
@@ -34,10 +35,7 @@ export function LoginPage() {
   return (
     <div className="login-shell">
       <form className="login-card" onSubmit={onSubmit} aria-labelledby="login-title">
-        <div className="brand login-brand">
-          <span className="brand-mark" aria-hidden="true">PE</span>
-          <span>Player Evaluation</span>
-        </div>
+        <div className="brand login-brand"><RegTarget />Player Evaluation</div>
         <h1 id="login-title">Sign in</h1>
         <p className="muted">Football operations access. Your role decides what you can change.</p>
         {error && <p className="field-error" role="alert">{error}</p>}

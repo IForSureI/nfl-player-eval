@@ -86,7 +86,7 @@ export function ScoutReportForm({ authorName, playerId, playerName, scoutingGrou
     <form className="scout-form" onSubmit={onSubmit} noValidate aria-label={`Scout report for ${playerName}`}>
       <div className="form-head">
         <h3>{existing ? 'Edit report' : 'New report'}</h3>
-        <span className="muted">{scoutingGroup} traits · 20-80 scale, 50 = average starter</span>
+        <span className="muted">{scoutingGroup} traits on the 20-80 scale, where 50 is an average starter</span>
       </div>
       {fieldError('form')}
       <div className="form-grid">

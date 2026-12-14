@@ -9,7 +9,7 @@ import { ProjectionPanel } from '../components/ProjectionPanel';
 import { ScoutReportForm } from '../components/ScoutReportForm';
 import { SeasonTable } from '../components/SeasonTable';
 import { WeeklyChart } from '../components/WeeklyChart';
-import { fmtDraft, fmtHeight, fmtMoney, fmtPct } from '../lib/format';
+import { fmtDraft, fmtHeight, fmtMoney, fmtPct, positionName, statusName, teamName } from '../lib/format';
 
 type Editing = { mode: 'new' } | { mode: 'edit'; report: ScoutReport } | null;
 
@@ -52,52 +52,57 @@ function PlayerView({ playerId }: { playerId: string }) {
 
   const c = profile.currentContract;
   const avgGrade = reports.length ? Math.round(reports.reduce((a, r) => a + r.overallGrade, 0) / reports.length) : null;
+  const role = positionName(profile.position);
+  const club = teamName(profile.team);
 
   return (
     <article aria-labelledby="player-name">
-      <header className="player-head">
-        <div className="player-id">
-          {profile.headshotUrl && <img src={profile.headshotUrl} alt="" width={88} height={88} className="headshot" />}
-          <div>
-            <p className="eyebrow">{profile.position ?? '–'} · {profile.team ?? 'Free agent'} · {profile.status ?? ''}</p>
-            <h1 id="player-name">{profile.displayName}</h1>
-            <dl className="facts">
-              <div><dt>Age</dt><dd>{profile.age ?? '–'}</dd></div>
-              <div><dt>Ht / Wt</dt><dd>{fmtHeight(profile.heightIn)} / {profile.weightLb ?? '–'}</dd></div>
-              <div><dt>College</dt><dd>{profile.college ?? '–'}</dd></div>
-              <div><dt>Draft</dt><dd>{fmtDraft(profile.draft)}</dd></div>
-              <div><dt>Exp</dt><dd>{profile.yearsOfExperience != null ? `${profile.yearsOfExperience} yrs` : '–'}</dd></div>
-            </dl>
-          </div>
-        </div>
-        <aside className="contract-card" aria-label="Current contract">
-          <p className="eyebrow">Current contract</p>
-          {c ? (
-            <>
-              <p className="big">{fmtMoney(c.apyMusd)}<span className="muted"> APY</span></p>
-              <p>{c.years ?? '?'} yrs, {fmtMoney(c.valueMusd)} total, {fmtMoney(c.guaranteedMusd)} gtd</p>
-              <p className="muted">Signed {c.yearSigned} with {c.team} · {fmtPct(c.apyCapPct, 1)} of cap at signing</p>
-            </>
-          ) : (
-            <p className="muted">No active contract in the OverTheCap data.</p>
-          )}
-          <p className="eyebrow scout-line">Scouting <GradeChip grade={avgGrade} label="Average overall grade" />
-            <span className="muted"> {reports.length} report{reports.length === 1 ? '' : 's'}</span></p>
-        </aside>
+      <header className="file-head">
+        <p className="file-no">Player file {profile.playerId}</p>
+        <h1 id="player-name">{profile.displayName}</h1>
+        <p className="file-sub">
+          {role ?? 'Player'}{club ? `, ${club}` : ', no current team'}{profile.age != null ? `. Age ${profile.age}` : ''}
+          {profile.status && profile.status !== 'ACT' ? ` (${statusName(profile.status)})` : ''}.
+        </p>
+        <dl className="spec">
+          <div><dt>Height</dt><dd>{fmtHeight(profile.heightIn)}</dd></div>
+          <div><dt>Weight</dt><dd>{profile.weightLb != null ? `${profile.weightLb} lb` : '–'}</dd></div>
+          <div><dt>College</dt><dd>{profile.college ?? '–'}</dd></div>
+          <div><dt>Drafted</dt><dd>{fmtDraft(profile.draft)}</dd></div>
+          <div><dt>Experience</dt><dd>{profile.yearsOfExperience != null ? `${profile.yearsOfExperience} yrs` : '–'}</dd></div>
+          <div><dt>Scout grade</dt><dd><GradeChip grade={avgGrade} label="Average overall grade" />
+            <span className="muted"> {reports.length} report{reports.length === 1 ? '' : 's'}</span></dd></div>
+        </dl>
       </header>
 
-      <section aria-labelledby="usage-title" className="panel">
-        <h2 id="usage-title">Usage and efficiency</h2>
-        <SeasonTable group={profile.scoutingGroup} seasons={profile.seasons} />
-        {profile.weeklySeason && <WeeklyChart season={profile.weeklySeason} weeks={profile.weekly} />}
-      </section>
+      <div className="file-grid">
+        <ProjectionPanel data={projections} position={profile.positionGroup} />
+        <div>
+          <section aria-labelledby="usage-title">
+            <h2 id="usage-title" className="block-title">Last three regular seasons</h2>
+            <SeasonTable group={profile.scoutingGroup} seasons={profile.seasons} />
+          </section>
+          <p className="contract-line" aria-label="Current contract">
+            {c ? (
+              <>
+                <strong>{fmtMoney(c.apyMusd)} a year</strong> on his current deal: {c.years ?? '?'} years,{' '}
+                {fmtMoney(c.valueMusd)} total, {fmtMoney(c.guaranteedMusd)} guaranteed. Signed {c.yearSigned} with the{' '}
+                {c.team}, {fmtPct(c.apyCapPct, 1)} of the cap at signing.
+              </>
+            ) : (
+              <span className="muted">No active contract in the OverTheCap data.</span>
+            )}
+          </p>
+        </div>
+      </div>
 
-      <section aria-labelledby="proj-title" className="panel">
-        <h2 id="proj-title">Projection</h2>
-        <ProjectionPanel data={projections} />
-      </section>
+      {profile.weeklySeason && (
+        <section className="block" aria-label="Weekly usage and efficiency">
+          <WeeklyChart season={profile.weeklySeason} weeks={profile.weekly} />
+        </section>
+      )}
 
-      <section aria-labelledby="scout-title" className="panel">
+      <section aria-labelledby="scout-title" className="block">
         <div className="section-head">
           <h2 id="scout-title">Scout reports</h2>
           {!editing && config && can(user, 'writeScoutReports') && (
@@ -129,7 +134,7 @@ function PlayerView({ playerId }: { playerId: string }) {
                 <GradeChip grade={r.overallGrade} label="Overall grade" />
                 <div>
                   <strong>{r.projection}</strong>
-                  <span className="muted"> · {r.author} · {r.reportDate}</span>
+                  <span className="muted">, {r.author}, {r.reportDate}</span>
                 </div>
                 {canChangeReport(user, r) && (
                   <div className="report-actions">
@@ -150,7 +155,7 @@ function PlayerView({ playerId }: { playerId: string }) {
       </section>
 
       {profile.contractHistory.length > 1 && (
-        <section aria-labelledby="contracts-title" className="panel">
+        <section aria-labelledby="contracts-title" className="block">
           <h2 id="contracts-title">Contract history</h2>
           <div className="table-wrap">
             <table className="data">

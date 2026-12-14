@@ -20,7 +20,32 @@ export const fmtMoney = (musd: number | null | undefined) =>
   musd == null ? dash : `$${musd.toLocaleString('en-US', { maximumFractionDigits: 2 })}M`;
 
 export const fmtDraft = (d: { year: number | null; round: number | null; pick: number | null; team: string | null }) =>
-  d.year == null ? 'Undrafted' : `${d.year} R${d.round ?? '?'} #${d.pick ?? '?'}${d.team ? ` (${d.team})` : ''}`;
+  d.year == null ? 'Undrafted' : `${d.year}, round ${d.round ?? '?'}, pick ${d.pick ?? '?'}${d.team ? `, ${d.team}` : ''}`;
+
+const POSITIONS: Record<string, string> = {
+  QB: 'Quarterback', RB: 'Running back', FB: 'Fullback', WR: 'Wide receiver', TE: 'Tight end',
+  T: 'Offensive tackle', OT: 'Offensive tackle', G: 'Guard', OG: 'Guard', C: 'Center', OL: 'Offensive lineman',
+  DE: 'Defensive end', DT: 'Defensive tackle', NT: 'Nose tackle', DL: 'Defensive lineman',
+  LB: 'Linebacker', OLB: 'Outside linebacker', ILB: 'Inside linebacker', MLB: 'Middle linebacker',
+  CB: 'Cornerback', S: 'Safety', SAF: 'Safety', FS: 'Free safety', SS: 'Strong safety', DB: 'Defensive back',
+  K: 'Kicker', P: 'Punter', LS: 'Long snapper',
+};
+export const positionName = (code: string | null) => (code ? POSITIONS[code.toUpperCase()] ?? code : null);
+
+const TEAMS: Record<string, string> = {
+  ARI: 'Cardinals', ATL: 'Falcons', BAL: 'Ravens', BUF: 'Bills', CAR: 'Panthers', CHI: 'Bears', CIN: 'Bengals',
+  CLE: 'Browns', DAL: 'Cowboys', DEN: 'Broncos', DET: 'Lions', GB: 'Packers', HOU: 'Texans', IND: 'Colts',
+  JAX: 'Jaguars', KC: 'Chiefs', LA: 'Rams', LAR: 'Rams', LAC: 'Chargers', LV: 'Raiders', MIA: 'Dolphins',
+  MIN: 'Vikings', NE: 'Patriots', NO: 'Saints', NYG: 'Giants', NYJ: 'Jets', PHI: 'Eagles', PIT: 'Steelers',
+  SEA: 'Seahawks', SF: '49ers', TB: 'Buccaneers', TEN: 'Titans', WAS: 'Commanders',
+};
+export const teamName = (abbr: string | null) => (abbr ? TEAMS[abbr.toUpperCase()] ?? abbr : null);
+
+const STATUSES: Record<string, string> = {
+  ACT: 'active roster', RES: 'reserve list', INA: 'inactive', DEV: 'practice squad', CUT: 'released',
+  RET: 'retired', UFA: 'free agent', RFA: 'restricted free agent', EXE: 'exempt',
+};
+export const statusName = (code: string) => STATUSES[code.toUpperCase()] ?? code;
 
 /** 20-80 scale bands used to color grade chips. */
 export function gradeBand(grade: number): 'elite' | 'plus' | 'avg' | 'below' | 'poor' {

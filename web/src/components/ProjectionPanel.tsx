@@ -1,7 +1,7 @@
 import type { PlayerProjection, PlayerProjections } from '../api/types';
 import { fmtError, fmtMetric } from '../lib/format';
 
-const W = 360;
+const W = 320;
 const H = 34;
 const PAD = 10;
 
@@ -18,60 +18,79 @@ function IntervalRow({ p }: { p: PlayerProjection }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="interval" aria-hidden="true">
       {zero !== null && <line x1={zero} x2={zero} y1={4} y2={H - 4} className="zero" />}
-      <rect x={x(p.bandLow)} y={H / 2 - 5} width={Math.max(2, x(p.bandHigh) - x(p.bandLow))} height={10} rx={5} className="band" />
-      <line x1={x(p.lastSeasonValue)} x2={x(p.lastSeasonValue)} y1={H / 2 - 10} y2={H / 2 + 10} className="last" />
-      <circle cx={x(p.projected)} cy={H / 2} r={5} className="point" />
+      <rect x={x(p.bandLow)} y={H / 2 - 6} width={Math.max(2, x(p.bandHigh) - x(p.bandLow))} height={12} className="band" />
+      <line x1={x(p.lastSeasonValue)} x2={x(p.lastSeasonValue)} y1={H / 2 - 11} y2={H / 2 + 11} className="last" />
+      <circle cx={x(p.projected)} cy={H / 2} r={6} className="point" />
     </svg>
   );
 }
 
-export function ProjectionPanel({ data }: { data: PlayerProjections | null }) {
-  if (!data?.run) return <p className="muted">No projection run is active.</p>;
+function Verdict({ p }: { p: PlayerProjection }) {
+  const v = p.validation;
+  return (
+    <>
+      <strong>{v.beatsBaseline ? 'Beats baseline' : 'Does not beat baseline'}</strong>{' '}
+      <span>MAE {fmtError(p.metric, v.modelMae)} vs {fmtError(p.metric, v.baselineMae)} (n={v.nValidation})</span>
+    </>
+  );
+}
+
+/** The metric a scout reads first for each position. */
+const PRIMARY: Record<string, string> = { QB: 'epa_per_play', RB: 'carry_share', WR: 'target_share', TE: 'target_share' };
+
+/**
+ * The projection capsule on a player's file: the position's headline metric large, its 80% band and
+ * last-season tick, and the validation verdict against the repeat-last-season baseline.
+ */
+export function ProjectionPanel({ data, position }: { data: PlayerProjections | null; position?: string | null }) {
+  if (!data?.run) {
+    return <div className="capsule empty-capsule"><p>No projection run is active.</p></div>;
+  }
   if (data.projections.length === 0) {
     return (
-      <p className="muted">
-        No {data.run.targetSeason} projection. The model only projects QB, RB, WR and TE with enough {data.run.validationPair.split('->')[1]} volume.
-      </p>
+      <div className="capsule empty-capsule">
+        <p className="capsule-season">{data.run.targetSeason} projection</p>
+        <p className="capsule-band">
+          No {data.run.targetSeason} projection. The model only projects QB, RB, WR and TE with enough{' '}
+          {data.run.validationPair.split('->')[1]} volume.
+        </p>
+      </div>
     );
   }
+  const want = PRIMARY[position ?? ''];
+  const main = data.projections.find((p) => p.metric === want) ?? data.projections[0];
+  const others = data.projections.filter((p) => p !== main);
   const season = data.run.targetSeason;
+
   return (
-    <div className="projection">
-      <p className="muted projection-intro">
-        {season} projection from model <strong>{data.run.modelName}</strong>. The bar is the 80% band from{' '}
-        {data.run.validationPair.replace('->', ' to ')} validation errors. The dot is the projection and the tick is last season.
+    <section className="capsule" aria-label={`${season} projection`}>
+      <p className="capsule-season">{season} projection, model {data.run.modelName}</p>
+      <p className="capsule-metric">{main.label}</p>
+      <p className="capsule-value">{fmtMetric(main.metric, main.projected)}</p>
+      <p className="capsule-band">
+        80% band <span>{fmtMetric(main.metric, main.bandLow)} to {fmtMetric(main.metric, main.bandHigh)}</span>.
+        Last season {fmtMetric(main.metric, main.lastSeasonValue)}.
       </p>
-      <table className="data projection-table">
-        <thead>
-          <tr>
-            <th scope="col">Metric</th>
-            <th scope="col" className="num">{season} proj.</th>
-            <th scope="col" className="num">80% band</th>
-            <th scope="col" className="num">Last season</th>
-            <th scope="col"><span className="sr-only">Band chart</span></th>
-            <th scope="col">Validation error vs baseline</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.projections.map((p) => (
-            <tr key={p.metric}>
-              <th scope="row">{p.label}</th>
-              <td className="num key">{fmtMetric(p.metric, p.projected)}</td>
-              <td className="num">{fmtMetric(p.metric, p.bandLow)} to {fmtMetric(p.metric, p.bandHigh)}</td>
-              <td className="num">{fmtMetric(p.metric, p.lastSeasonValue)}</td>
-              <td><IntervalRow p={p} /></td>
-              <td>
-                <span className={p.validation.beatsBaseline ? 'verdict good' : 'verdict bad'}>
-                  {p.validation.beatsBaseline ? 'Beats baseline' : 'Does not beat baseline'}
-                </span>{' '}
-                <span className="muted">
-                  MAE {fmtError(p.metric, p.validation.modelMae)} vs {fmtError(p.metric, p.validation.baselineMae)} (n={p.validation.nValidation})
-                </span>
-              </td>
-            </tr>
+      <IntervalRow p={main} />
+      <p className="capsule-verdict"><Verdict p={main} /></p>
+      {others.length > 0 && (
+        <ul className="capsule-others">
+          {others.map((p) => (
+            <li key={p.metric}>
+              <span>{p.label}</span>
+              <span className="v">{fmtMetric(p.metric, p.projected)}</span>
+              <span className="why">
+                <span>{fmtMetric(p.metric, p.bandLow)} to {fmtMetric(p.metric, p.bandHigh)}</span>, last season{' '}
+                {fmtMetric(p.metric, p.lastSeasonValue)}. <Verdict p={p} />
+              </span>
+            </li>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </ul>
+      )}
+      <p className="capsule-note">
+        The band comes from {data.run.validationPair.replace('->', ' to ')} validation errors. The dot is the
+        projection, the dark tick is last season.
+      </p>
+    </section>
   );
 }

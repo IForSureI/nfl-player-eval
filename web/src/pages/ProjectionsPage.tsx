@@ -48,7 +48,7 @@ export function ProjectionsPage() {
     <section aria-labelledby="proj-title">
       <div className="page-head">
         <h1 id="proj-title">Projections</h1>
-        <p className="muted">
+        <p>
           Next-season usage and efficiency from a ridge regression on the prior season. Each metric shows its
           validation error next to a naive baseline that repeats last season. Where the model does not beat the
           baseline, the page says so.
@@ -56,57 +56,50 @@ export function ProjectionsPage() {
       </div>
       {message && <p className="notice" role="status">{message}</p>}
 
-      <div className="panel">
-        <h2>Model runs</h2>
-        <p className="muted projection-intro">Mean absolute error on the validation season: model vs repeating last season.</p>
-        <div className="table-wrap">
-          <table className="data">
-            <thead>
-              <tr>
-                <th scope="col">Run</th><th scope="col">Model</th><th scope="col">Target</th><th scope="col">Validated on</th>
-                {Object.values(METRICS).map((m) => <th key={m.label} scope="col">{m.label} MAE</th>)}
-                <th scope="col"><span className="sr-only">Status</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((r) => (
-                <tr key={r.projectionRunId}>
-                  <td>#{r.projectionRunId}</td>
-                  <td>{r.modelName}</td>
-                  <td>{r.targetSeason}</td>
-                  <td>{r.validationPair.replace('->', ' to ')}</td>
-                  {Object.keys(METRICS).map((k) => {
-                    const m = r.metrics.find((x) => x.metric === k);
-                    return (
-                      <td key={k}>
-                        {m ? (
-                          <span className={m.beatsBaseline ? 'verdict-text good' : 'verdict-text bad'}>
-                            {fmtError(k, m.modelMae)} vs {fmtError(k, m.baselineMae)} {m.beatsBaseline ? '(better)' : '(worse)'}
-                          </span>
-                        ) : '–'}
-                      </td>
-                    );
-                  })}
-                  <td>
-                    {r.isActive ? <strong>Active</strong>
-                      : can(user, 'manageProjections') && <button className="btn-ghost" onClick={() => activate(r)}>Make active</button>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <section className="panel" aria-labelledby="runs-title">
+        <h2 id="runs-title">Model runs</h2>
+        <p className="projection-intro">Mean absolute error on the validation season, model against repeating last season.</p>
+        <ul className="runs">
+          {runs.map((r) => (
+            <li key={r.projectionRunId}>
+              <span>
+                <span className="run-name">Run {r.projectionRunId}, {r.modelName}</span>
+                <span className="muted"> {r.isActive ? 'active' : ''}</span>
+                <br />
+                <span className="muted">Projects {r.targetSeason}, validated on {r.validationPair.replace('->', ' to ')}</span>
+              </span>
+              {Object.entries(METRICS).map(([k, meta]) => {
+                const m = r.metrics.find((x) => x.metric === k);
+                return (
+                  <span key={k} className="run-metric">
+                    <span className="lbl">{meta.label}</span>
+                    {m ? (
+                      <span className={m.beatsBaseline ? 'verdict-text good' : 'verdict-text bad'}>
+                        {fmtError(k, m.modelMae)} vs {fmtError(k, m.baselineMae)} {m.beatsBaseline ? '(better)' : '(worse)'}
+                      </span>
+                    ) : '–'}
+                  </span>
+                );
+              })}
+              <span>
+                {!r.isActive && can(user, 'manageProjections') && <button className="btn-ghost" onClick={() => activate(r)}>Make active</button>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <div className="panel">
+      <section className="panel">
         <h2>{active ? `${active.targetSeason} projected leaders` : 'Projected leaders'}</h2>
-        <form className="filters" onSubmit={(e) => e.preventDefault()}>
-          <label>Metric
+        <form className="sentence" onSubmit={(e) => e.preventDefault()} aria-label="Leader settings">
+          <span>Leaders in</span>
+          <label><span className="sr-only">Metric</span>
             <select value={metric} onChange={(e) => set({ metric: e.target.value, position: METRICS[e.target.value].positions[0] })}>
-              {Object.entries(METRICS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
+              {Object.entries(METRICS).map(([k, m]) => <option key={k} value={k}>{m.label.toLowerCase()}</option>)}
             </select>
           </label>
-          <label>Position
+          <span>among</span>
+          <label><span className="sr-only">Position</span>
             <select value={position} onChange={(e) => set({ position: e.target.value })}>
               {METRICS[metric].positions.map((p) => <option key={p}>{p}</option>)}
             </select>
@@ -123,7 +116,7 @@ export function ProjectionsPage() {
               <tbody>
                 {board.rows.map((r) => (
                   <tr key={r.playerId}>
-                    <td className="num muted">{r.rank}</td>
+                    <td className="num rank">{r.rank}</td>
                     <td><Link to={`/players/${r.playerId}`}>{r.displayName}</Link></td>
                     <td>{r.team ?? '–'}</td>
                     <td className="num key">{fmtMetric(metric, r.projected)}</td>
@@ -136,7 +129,7 @@ export function ProjectionsPage() {
             </table>
           </div>
         ) : <p className="muted">No active projection run.</p>}
-      </div>
+      </section>
     </section>
   );
 }

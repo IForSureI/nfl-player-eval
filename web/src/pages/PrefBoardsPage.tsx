@@ -31,29 +31,22 @@ export function PrefBoardsPage() {
     <section aria-labelledby="pref-title">
       <div className="page-head">
         <h1 id="pref-title">Draft and free-agent boards</h1>
-        <p className="muted">Preference lists in tiers. Scouts and Admins rank players. Every move is logged with who made it.</p>
+        <p>Preference lists in tiers. Scouts and Admins rank players. Every move is logged with who made it.</p>
       </div>
-      <div className="table-wrap">
-        <table className="data">
-          <thead>
-            <tr><th scope="col">Board</th><th scope="col">Type</th><th scope="col" className="num">Season</th>
-              <th scope="col" className="num">Players</th><th scope="col">Created by</th><th scope="col">Last change</th></tr>
-          </thead>
-          <tbody>
-            {(boards ?? []).map((b) => (
-              <tr key={b.boardId}>
-                <td><Link to={`/pref-boards/${b.boardId}`}>{b.name}</Link></td>
-                <td>{BOARD_TYPE_LABEL[b.boardType]}</td>
-                <td className="num">{b.season}</td>
-                <td className="num">{b.entryCount}</td>
-                <td>{b.createdBy}</td>
-                <td>{b.updatedAtUtc.slice(0, 16).replace('T', ' ')}</td>
-              </tr>
-            ))}
-            {boards?.length === 0 && <tr><td colSpan={6} className="muted empty">No boards yet.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <ul className="boards-list">
+        {(boards ?? []).map((b) => (
+          <li key={b.boardId}>
+            <Link to={`/pref-boards/${b.boardId}`}>
+              <span className="b-name">{b.name}</span>
+              <span className="b-meta">
+                {BOARD_TYPE_LABEL[b.boardType]} board for {b.season}, made by {b.createdBy}, last changed {b.updatedAtUtc.slice(0, 10)}
+              </span>
+              <span className="b-count">{b.entryCount} players</span>
+            </Link>
+          </li>
+        ))}
+        {boards?.length === 0 && <li className="muted empty">No boards yet.</li>}
+      </ul>
 
       {can(user, 'editBoards') && (
         <form className="panel user-form" onSubmit={create} aria-labelledby="new-board-title">

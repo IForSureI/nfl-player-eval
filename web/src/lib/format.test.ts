@@ -20,7 +20,7 @@ describe('format helpers', () => {
   });
 
   it('describes draft position or undrafted', () => {
-    expect(fmtDraft({ year: 2020, round: 2, pick: 41, team: 'IND' })).toBe('2020 R2 #41 (IND)');
+    expect(fmtDraft({ year: 2020, round: 2, pick: 41, team: 'IND' })).toBe('2020, round 2, pick 41, IND');
     expect(fmtDraft({ year: null, round: null, pick: null, team: null })).toBe('Undrafted');
   });
 

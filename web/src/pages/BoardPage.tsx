@@ -54,8 +54,8 @@ export function BoardPage() {
   return (
     <section aria-labelledby="board-title">
       <div className="page-head">
-        <h1 id="board-title">Position board</h1>
-        <p className="muted">
+        <h1 id="board-title">Position boards</h1>
+        <p>
           Regular-season usage and EPA efficiency. EPA per play divides total EPA by the volume column
           (dropbacks for QB, carries for RB, targets for WR and TE).
         </p>
@@ -67,24 +67,28 @@ export function BoardPage() {
         ))}
       </nav>
 
-      <form className="filters" onSubmit={(e) => e.preventDefault()}>
+      <form className="sentence" onSubmit={(e) => e.preventDefault()} aria-label="Board settings">
+        <span>{position} in</span>
         <label>
-          Season
+          <span className="sr-only">Season</span>
           <select value={season ?? board?.season ?? ''} onChange={(e) => set('season', e.target.value)}>
             {seasons.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
+        <span>, ranked by</span>
         <label>
-          Sort by
+          <span className="sr-only">Sort by</span>
           <select value={sort} onChange={(e) => set('sort', e.target.value)}>
-            {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v.toLowerCase()}</option>)}
           </select>
         </label>
+        <span>, with at least</span>
         <label>
-          Min {board?.volumeLabel.toLowerCase() ?? 'volume'}
+          <span className="sr-only">Minimum {board?.volumeLabel.toLowerCase() ?? 'volume'}</span>
           <input type="number" min={0} max={2000} step={10} value={minVolume ?? board?.minVolume ?? ''}
             onChange={(e) => set('min', e.target.value)} />
         </label>
+        <span>{board?.volumeLabel.toLowerCase() ?? 'plays'}.</span>
       </form>
 
       {error && <p className="error" role="alert">{error}</p>}
@@ -111,7 +115,7 @@ export function BoardPage() {
             <tbody>
               {board.rows.map((r) => (
                 <tr key={r.playerId}>
-                  <td className="num muted">{r.rank}</td>
+                  <td className="num rank">{r.rank}</td>
                   <td><Link to={`/players/${r.playerId}`}>{r.displayName}</Link></td>
                   <td>{r.team ?? '–'}</td>
                   <td className="num">{r.games}</td>

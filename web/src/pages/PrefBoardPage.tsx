@@ -68,7 +68,7 @@ export function PrefBoardPage() {
   return (
     <article aria-labelledby="board-name">
       <div className="page-head">
-        <p className="eyebrow"><Link to="/pref-boards">Boards</Link> · {BOARD_TYPE_LABEL[board.boardType]} · {board.season}</p>
+        <p className="crumb"><Link to="/pref-boards">All boards</Link>. {BOARD_TYPE_LABEL[board.boardType]} board, {board.season}.</p>
         <h1 id="board-name">{board.name}</h1>
         <p className="muted">
           {board.entries.length} players. Created by {board.createdBy}.
@@ -104,7 +104,7 @@ export function PrefBoardPage() {
                         {editable && <span className="handle" aria-hidden="true">⠿</span>}
                         <span className="entry-player">
                           <Link to={`/players/${e.playerId}`}>{e.displayName}</Link>
-                          <span className="muted"> {e.position ?? '–'} · {e.team ?? 'FA'}{e.age != null ? ` · ${e.age}` : ''}</span>
+                          <span className="muted"> {e.position ?? '–'}, {e.team ?? 'FA'}{e.age != null ? `, age ${e.age}` : ''}</span>
                           {e.note && <span className="entry-note">{e.note}</span>}
                         </span>
                         <span className="entry-grades" title={e.grades.reportCount ? `${e.grades.reportCount} reports, latest ${e.grades.latestReportDate}` : 'No scout reports'}>
@@ -179,7 +179,7 @@ function AddPlayer({ board, onAdd }: { board: Board; onAdd: (p: PlayerSummary, t
         <ul className="add-results">
           {shown.map((p) => (
             <li key={p.playerId}>
-              <span>{p.displayName} <span className="muted">{p.position} · {p.team ?? 'FA'}</span></span>
+              <span>{p.displayName} <span className="muted">{p.position}, {p.team ?? 'FA'}</span></span>
               <button type="button" className="btn-ghost" disabled={onBoard.has(p.playerId)}
                 onClick={() => { onAdd(p, tierId); setQ(''); }}>
                 {onBoard.has(p.playerId) ? 'On board' : 'Add'}
