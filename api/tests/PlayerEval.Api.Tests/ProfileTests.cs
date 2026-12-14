@@ -6,7 +6,7 @@ namespace PlayerEval.Api.Tests;
 
 public class ProfileTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.CreateClientAs("analyst");
 
     private async Task<PlayerProfileDto> Profile(string id) =>
         await (await _client.GetAsync($"/api/players/{id}")).ReadAs<PlayerProfileDto>();
@@ -71,5 +71,15 @@ public class ProfileTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var filters = await (await _client.GetAsync("/api/meta/filters")).ReadAs<FiltersDto>();
         Assert.Contains("IND", filters.Teams);
         Assert.Equal((short)2025, filters.Seasons[0]);
+        // The test data has three weeks of 2025, so 2025 reads as a season in progress through Week 3.
+        Assert.Equal((short)2025, filters.InProgressSeason);
+        Assert.Equal(3, filters.ThroughWeek);
     }
+
+    [Theory]
+    [InlineData(2020, 17)]
+    [InlineData(2021, 18)]
+    [InlineData(2026, 18)]
+    public void Regular_season_length_follows_the_2021_change(short season, int weeks) =>
+        Assert.Equal(weeks, PlayerEval.Data.Queries.PlayerQueries.RegularSeasonWeeks(season));
 }

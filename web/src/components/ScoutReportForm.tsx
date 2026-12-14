@@ -4,6 +4,8 @@ import type { ScoutingConfig, ScoutReport, ScoutReportRequest } from '../api/typ
 import { todayIso } from '../lib/format';
 
 interface Props {
+  /** The signed-in user's name. The API sets the author from the token, this is for display. */
+  authorName: string;
   playerId: string;
   playerName: string;
   scoutingGroup: string;
@@ -19,12 +21,11 @@ const SUMMARY_MAX = 4000;
 const defaultSave = (body: ScoutReportRequest, id?: number) =>
   id ? api.updateScoutReport(id, body) : api.createScoutReport(body);
 
-export function ScoutReportForm({ playerId, playerName, scoutingGroup, config, existing, onSaved, onCancel, save = defaultSave }: Props) {
+export function ScoutReportForm({ authorName, playerId, playerName, scoutingGroup, config, existing, onSaved, onCancel, save = defaultSave }: Props) {
   const traits = config.traitsByGroup[scoutingGroup] ?? [];
   const grades: number[] = [];
   for (let g = config.minGrade; g <= config.maxGrade; g += config.step) grades.push(g);
 
-  const [author, setAuthor] = useState(existing?.author ?? '');
   const [reportDate, setReportDate] = useState(existing?.reportDate ?? todayIso());
   const [overall, setOverall] = useState<string>(existing ? String(existing.overallGrade) : '');
   const [projection, setProjection] = useState(existing?.projection ?? '');
@@ -42,7 +43,6 @@ export function ScoutReportForm({ playerId, playerName, scoutingGroup, config, e
 
   function clientErrors(): Record<string, string[]> {
     const e: Record<string, string[]> = {};
-    if (!author.trim()) e.author = ['Author is required.'];
     if (!reportDate) e.reportDate = ['Report date is required.'];
     if (!overall) e.overallGrade = ['Pick an overall grade.'];
     if (!projection) e.projection = ['Pick a projection.'];
@@ -57,7 +57,7 @@ export function ScoutReportForm({ playerId, playerName, scoutingGroup, config, e
     if (Object.keys(local).length) return;
     const body: ScoutReportRequest = {
       playerId,
-      author: author.trim(),
+      author: authorName,
       reportDate,
       overallGrade: Number(overall),
       projection,
@@ -86,16 +86,14 @@ export function ScoutReportForm({ playerId, playerName, scoutingGroup, config, e
     <form className="scout-form" onSubmit={onSubmit} noValidate aria-label={`Scout report for ${playerName}`}>
       <div className="form-head">
         <h3>{existing ? 'Edit report' : 'New report'}</h3>
-        <span className="muted">{scoutingGroup} traits · 20-80 scale, 50 = average starter</span>
+        <span className="muted">{scoutingGroup} traits on the 20-80 scale, where 50 is an average starter</span>
       </div>
       {fieldError('form')}
       <div className="form-grid">
-        <label>
-          Author
-          <input value={author} onChange={(e) => { setAuthor(e.target.value); clear('author'); }} maxLength={100}
-            aria-invalid={!!errors.author} aria-describedby={describedBy('author')} autoComplete="name" />
-          {fieldError('author')}
-        </label>
+        <div className="author-field">
+          <span className="label-text">Author</span>
+          <span className="author-name">{authorName}</span>
+        </div>
         <label>
           Report date
           <input type="date" value={reportDate} max={todayIso()} onChange={(e) => { setReportDate(e.target.value); clear('reportDate'); }}

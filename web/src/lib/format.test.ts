@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtDraft, fmtEpa, fmtHeight, fmtMoney, fmtPct, gradeBand } from './format';
+import { seasonLabel, signedWith, fmtDraft, fmtEpa, fmtHeight, fmtMoney, fmtPct, gradeBand } from './format';
 
 describe('format helpers', () => {
   it('formats height in feet and inches', () => {
@@ -20,11 +20,23 @@ describe('format helpers', () => {
   });
 
   it('describes draft position or undrafted', () => {
-    expect(fmtDraft({ year: 2020, round: 2, pick: 41, team: 'IND' })).toBe('2020 R2 #41 (IND)');
+    expect(fmtDraft({ year: 2020, round: 2, pick: 41, team: 'IND' })).toBe('2020, round 2, pick 41, IND');
     expect(fmtDraft({ year: null, round: null, pick: null, team: null })).toBe('Undrafted');
   });
 
   it('bands the 20-80 scale', () => {
     expect([80, 70, 65, 50, 45, 30].map(gradeBand)).toEqual(['elite', 'elite', 'plus', 'avg', 'below', 'poor']);
+  });
+
+  it('says where a traded contract was signed and where it is now', () => {
+    expect(signedWith(2026, 'Colts')).toBe('Signed 2026 with the Colts');
+    expect(signedWith(2024, 'PHI/NE')).toBe('Signed 2024 with the Eagles, now with the Patriots');
+  });
+
+  it('marks a season in progress with its latest week', () => {
+    const f = { inProgressSeason: 2026, throughWeek: 14 };
+    expect(seasonLabel(2026, f)).toBe('2026, through Week 14');
+    expect(seasonLabel(2025, f)).toBe('2025');
+    expect(seasonLabel(2026, null)).toBe('2026');
   });
 });

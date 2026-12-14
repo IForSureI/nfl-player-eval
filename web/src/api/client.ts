@@ -1,9 +1,22 @@
 import type {
-  DataLoad, Filters, Leaderboard, PagedResult, PlayerProfile, PlayerSummary,
-  ScoutingConfig, ScoutReport, ScoutReportRequest,
+  Board, BoardHistory, BoardSummary, BoardType,
+  CreateUserRequest, DataLoad, PlayerProjections, ProjectionBoard, ProjectionRun, Filters, Leaderboard, LoginResponse, PagedResult, PlayerProfile, PlayerSummary,
+  ScoutingConfig, ScoutReport, ScoutReportRequest, UpdateUserRequest, User,
 } from './types';
+import { demoApi } from './demo';
+
+/** The live demo build reads a static snapshot instead of the API. */
+export const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
+
+// The auth layer registers how to read the current token and what to do when the API says 401.
+let tokenSource: () => string | null = () => null;
+let onUnauthorized: () => void = () => {};
+export function configureAuth(getToken: () => string | null, unauthorized: () => void) {
+  tokenSource = getToken;
+  onUnauthorized = unauthorized;
+}
 
 /** Error carrying the API's ValidationProblemDetails field errors, when present. */
 export class ApiError extends Error {
@@ -18,14 +31,23 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = tokenSource();
   const res = await fetch(`${BASE}${path}`, {
     ...init,
-    headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: {
+      Accept: 'application/json',
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
   });
+  if (res.status === 401 && token) onUnauthorized();
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError(res.status, body?.title ?? `Request failed (${res.status})`, body?.errors ?? {});
+    const message = res.status === 403
+      ? 'Your role does not allow this action.'
+      : body?.detail ?? body?.title ?? `Request failed (${res.status})`;
+    throw new ApiError(res.status, message, body?.errors ?? {});
   }
   return body as T;
 }
@@ -37,7 +59,14 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
   return s ? `?${s}` : '';
 };
 
-export const api = {
+const liveApi = {
+  login: (username: string, password: string) =>
+    request<LoginResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  me: () => request<User>('/api/auth/me'),
+  users: () => request<User[]>('/api/users'),
+  createUser: (body: CreateUserRequest) => request<User>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
+  updateUser: (id: number, body: UpdateUserRequest) =>
+    request<User>(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   searchPlayers: (p: { q?: string; position?: string; team?: string; page?: number; pageSize?: number }) =>
     request<PagedResult<PlayerSummary>>(`/api/players${qs(p)}`),
   player: (id: string) => request<PlayerProfile>(`/api/players/${encodeURIComponent(id)}`),
@@ -52,5 +81,25 @@ export const api = {
     request<ScoutReport>(`/api/scout-reports/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteScoutReport: (id: number) => request<void>(`/api/scout-reports/${id}`, { method: 'DELETE' }),
   filters: () => request<Filters>('/api/meta/filters'),
+  boards: () => request<BoardSummary[]>('/api/boards'),
+  board: (id: number) => request<Board>(`/api/boards/${id}`),
+  boardHistory: (id: number) => request<BoardHistory[]>(`/api/boards/${id}/history`),
+  createBoard: (body: { name: string; boardType: BoardType; season: number }) =>
+    request<Board>('/api/boards', { method: 'POST', body: JSON.stringify(body) }),
+  addTier: (id: number, name: string) =>
+    request<Board>(`/api/boards/${id}/tiers`, { method: 'POST', body: JSON.stringify({ name }) }),
+  addBoardEntry: (id: number, body: { playerId: string; tierId: number; note?: string }) =>
+    request<Board>(`/api/boards/${id}/entries`, { method: 'POST', body: JSON.stringify(body) }),
+  moveBoardEntry: (id: number, entryId: number, body: { tierId: number; tierRank: number }) =>
+    request<Board>(`/api/boards/${id}/entries/${entryId}/move`, { method: 'POST', body: JSON.stringify(body) }),
+  removeBoardEntry: (id: number, entryId: number) =>
+    request<Board>(`/api/boards/${id}/entries/${entryId}`, { method: 'DELETE' }),
+  playerProjections: (id: string) => request<PlayerProjections>(`/api/players/${encodeURIComponent(id)}/projections`),
+  projectionRuns: () => request<ProjectionRun[]>('/api/projections/runs'),
+  activateRun: (id: number) => request<void>(`/api/projections/runs/${id}/activate`, { method: 'POST' }),
+  projectionBoard: (p: { metric: string; position?: string; limit?: number }) =>
+    request<ProjectionBoard>(`/api/projections${qs(p)}`),
   dataLoads: () => request<DataLoad[]>('/api/meta/data-loads'),
 };
+
+export const api: typeof liveApi = IS_DEMO ? demoApi : liveApi;

@@ -127,6 +127,7 @@ public class ScoutReport
     public string PlayerId { get; set; } = "";
     public Player? Player { get; set; }
     public string Author { get; set; } = "";
+    public int? AuthorUserId { get; set; }
     public DateOnly ReportDate { get; set; }
     public string PositionGroup { get; set; } = "";
     public byte OverallGrade { get; set; }
@@ -154,4 +155,111 @@ public class DataLoad
     public int RowsLoaded { get; set; }
     public int RowsRejected { get; set; }
     public string? Notes { get; set; }
+}
+
+public class AppUser
+{
+    public int UserId { get; set; }
+    public string Username { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public string Role { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? LastLoginUtc { get; set; }
+}
+
+public class ProjectionRun
+{
+    public int ProjectionRunId { get; set; }
+    public string ModelName { get; set; } = "";
+    public short TargetSeason { get; set; }
+    public string TrainPairs { get; set; } = "";
+    public string ValidationPair { get; set; } = "";
+    public string? Notes { get; set; }
+    /// <summary>SHA-256 written by the ETL so an unchanged re-run does not create a duplicate run.</summary>
+    public string? Fingerprint { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public bool IsActive { get; set; }
+    public List<ProjectionMetric> Metrics { get; set; } = [];
+}
+
+/// <summary>Validation errors of one metric in one run, next to the naive last-season baseline.</summary>
+public class ProjectionMetric
+{
+    public int ProjectionRunId { get; set; }
+    public string Metric { get; set; } = "";
+    public int NTrain { get; set; }
+    public int NValidation { get; set; }
+    public double ModelMae { get; set; }
+    public double BaselineMae { get; set; }
+    public double BandLow { get; set; }
+    public double BandHigh { get; set; }
+    public double BandCoverage { get; set; }
+}
+
+public class PlayerProjection
+{
+    public int ProjectionRunId { get; set; }
+    public string PlayerId { get; set; } = "";
+    public Player? Player { get; set; }
+    public string Metric { get; set; } = "";
+    public short Season { get; set; }
+    public string PositionGroup { get; set; } = "";
+    public double Projected { get; set; }
+    public double BandLow { get; set; }
+    public double BandHigh { get; set; }
+    public double LastSeasonValue { get; set; }
+    public int LastSeasonVolume { get; set; }
+}
+
+/// <summary>A draft or free-agent preference board.</summary>
+public class Board
+{
+    public int BoardId { get; set; }
+    public string Name { get; set; } = "";
+    public string BoardType { get; set; } = "";
+    public short Season { get; set; }
+    public int CreatedByUserId { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
+    public List<BoardTier> Tiers { get; set; } = [];
+    public List<BoardEntry> Entries { get; set; } = [];
+}
+
+public class BoardTier
+{
+    public int TierId { get; set; }
+    public int BoardId { get; set; }
+    public string Name { get; set; } = "";
+    public int SortOrder { get; set; }
+}
+
+public class BoardEntry
+{
+    public int EntryId { get; set; }
+    public int BoardId { get; set; }
+    public int TierId { get; set; }
+    public string PlayerId { get; set; } = "";
+    public Player? Player { get; set; }
+    public int TierRank { get; set; }
+    public string? Note { get; set; }
+    public int AddedByUserId { get; set; }
+    public DateTime AddedAtUtc { get; set; }
+}
+
+public class BoardEntryHistory
+{
+    public int HistoryId { get; set; }
+    public int BoardId { get; set; }
+    public string PlayerId { get; set; } = "";
+    public Player? Player { get; set; }
+    public string Action { get; set; } = "";
+    public int? FromRank { get; set; }
+    public int? ToRank { get; set; }
+    public string? FromTier { get; set; }
+    public string? ToTier { get; set; }
+    public int ChangedByUserId { get; set; }
+    public AppUser? ChangedBy { get; set; }
+    public DateTime ChangedAtUtc { get; set; }
 }

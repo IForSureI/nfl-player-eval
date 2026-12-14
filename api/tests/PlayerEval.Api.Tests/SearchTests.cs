@@ -7,7 +7,7 @@ namespace PlayerEval.Api.Tests;
 
 public class SearchTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.CreateClientAs("coach");
 
     private async Task<PagedResult<PlayerSummaryDto>> Search(string query) =>
         await (await _client.GetAsync($"/api/players?{query}")).ReadAs<PagedResult<PlayerSummaryDto>>();

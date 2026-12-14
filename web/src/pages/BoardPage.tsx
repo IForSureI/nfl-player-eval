@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
-import type { Leaderboard } from '../api/types';
+import type { Filters, Leaderboard } from '../api/types';
+import { boardColumns, downloadCsv, sortRows } from '../lib/boardTable';
 import { GradeChip } from '../components/GradeChip';
-import { fmtEpa, fmtNum, fmtPct } from '../lib/format';
+import { fmtEpa, fmtNum, fmtPct, seasonLabel } from '../lib/format';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE'];
 const SORTS: Record<string, string> = {
@@ -33,6 +34,7 @@ export function BoardPage() {
   const [seasons, setSeasons] = useState<number[]>([]);
   const [board, setBoard] = useState<Leaderboard | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [colSort, setColSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
 
   const set = (k: string, v: string) => {
     const next = new URLSearchParams(params);
@@ -41,21 +43,27 @@ export function BoardPage() {
     setParams(next, { replace: true });
   };
 
-  useEffect(() => { api.filters().then((f) => setSeasons(f.seasons)).catch(() => setSeasons([])); }, []);
+  const [filters, setFilters] = useState<Filters | null>(null);
+  useEffect(() => { api.filters().then((f) => { setSeasons(f.seasons); setFilters(f); }).catch(() => setSeasons([])); }, []);
 
   useEffect(() => {
     let live = true;
     api.leaderboard(position, { season, sort, minVolume, limit: 60 })
-      .then((b) => { if (live) { setBoard(b); setError(null); } })
+      .then((b) => { if (live) { setBoard(b); setError(null); setColSort(null); } })
       .catch((e: Error) => live && setError(e.message));
     return () => { live = false; };
   }, [position, season, sort, minVolume]);
 
+  const columns = board ? boardColumns(board) : [];
+  const rows = board ? sortRows(board.rows, columns, colSort) : [];
+  const toggleSort = (key: string) =>
+    setColSort((cur) => (cur?.key === key ? { key, dir: cur.dir === -1 ? 1 : -1 } : { key, dir: key === 'player' || key === 'team' ? 1 : -1 }));
+
   return (
     <section aria-labelledby="board-title">
       <div className="page-head">
-        <h1 id="board-title">Position board</h1>
-        <p className="muted">
+        <h1 id="board-title">Position boards</h1>
+        <p>
           Regular-season usage and EPA efficiency. EPA per play divides total EPA by the volume column
           (dropbacks for QB, carries for RB, targets for WR and TE).
         </p>
@@ -67,68 +75,89 @@ export function BoardPage() {
         ))}
       </nav>
 
-      <form className="filters" onSubmit={(e) => e.preventDefault()}>
+      <form className="sentence" onSubmit={(e) => e.preventDefault()} aria-label="Board settings">
+        <span>{position} in</span>{' '}
         <label>
-          Season
+          <span className="sr-only">Season</span>
           <select value={season ?? board?.season ?? ''} onChange={(e) => set('season', e.target.value)}>
-            {seasons.map((s) => <option key={s} value={s}>{s}</option>)}
+            {seasons.map((s) => <option key={s} value={s}>{seasonLabel(s, filters)}</option>)}
           </select>
         </label>
+        <span>, ranked by</span>{' '}
         <label>
-          Sort by
+          <span className="sr-only">Sort by</span>
           <select value={sort} onChange={(e) => set('sort', e.target.value)}>
-            {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v.toLowerCase()}</option>)}
           </select>
         </label>
+        <span>, with at least</span>{' '}
         <label>
-          Min {board?.volumeLabel.toLowerCase() ?? 'volume'}
+          <span className="sr-only">Minimum {board?.volumeLabel.toLowerCase() ?? 'volume'}</span>
           <input type="number" min={0} max={2000} step={10} value={minVolume ?? board?.minVolume ?? ''}
             onChange={(e) => set('min', e.target.value)} />
         </label>
+        {' '}<span>{board?.volumeLabel.toLowerCase() ?? 'plays'}.</span>
       </form>
 
       {error && <p className="error" role="alert">{error}</p>}
       {board && (
-        <div className="table-wrap">
-          <table className="data board">
-            <caption className="sr-only">
-              {board.position} board, {board.season}, sorted by {SORTS[board.sort]}, minimum {board.minVolume} {board.volumeLabel.toLowerCase()}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" className="num">#</th>
-                <th scope="col">Player</th>
-                <th scope="col">Team</th>
-                <th scope="col" className="num">G</th>
-                <th scope="col" className="num">Snap %</th>
-                <th scope="col" className="num">{board.volumeLabel}</th>
-                <th scope="col" className="num key">EPA/play</th>
-                <th scope="col" className="num">Total EPA</th>
-                {board.extraColumns.map((c) => <th key={c} scope="col" className="num">{c}</th>)}
-                <th scope="col" className="num">Scout</th>
-              </tr>
-            </thead>
-            <tbody>
-              {board.rows.map((r) => (
-                <tr key={r.playerId}>
-                  <td className="num muted">{r.rank}</td>
-                  <td><Link to={`/players/${r.playerId}`}>{r.displayName}</Link></td>
-                  <td>{r.team ?? '–'}</td>
-                  <td className="num">{r.games}</td>
-                  <td className="num">{fmtPct(r.offenseSnapShare)}</td>
-                  <td className="num">{fmtNum(r.volume)}</td>
-                  <td className={`num key ${r.epaPerPlay != null && r.epaPerPlay < 0 ? 'neg' : ''}`}>{fmtEpa(r.epaPerPlay, 3)}</td>
-                  <td className="num">{fmtEpa(r.totalEpa, 1)}</td>
-                  {board.extraColumns.map((c) => <td key={c} className="num">{fmtExtra(c, r.extra[c])}</td>)}
-                  <td className="num"><GradeChip grade={r.latestScoutGrade} label="Latest scout grade" /></td>
+        <>
+          <div className="board-tools">
+            <p className="muted">Click a column name to re-sort these rows. The # column keeps the board's ranking.</p>
+            <button type="button" className="btn-ghost" onClick={() => downloadCsv(board, columns, rows)}>Download CSV</button>
+          </div>
+          <div className="table-wrap">
+            <table className="data board">
+              <caption className="sr-only">
+                {board.position} board, {board.season}, sorted by {SORTS[board.sort]}, minimum {board.minVolume} {board.volumeLabel.toLowerCase()}
+              </caption>
+              <thead>
+                <tr>
+                  {columns.map((c) => (
+                    <th key={c.key} scope="col" className={`${c.num ? 'num' : ''}${c.key === 'epa' ? ' key' : ''}`}
+                      aria-sort={colSort?.key === c.key ? (colSort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+                      {c.sortable === false ? c.label : (
+                        <button type="button" className="th-sort" onClick={() => toggleSort(c.key)} title={c.title}>
+                          {c.label}{colSort?.key === c.key ? (colSort.dir === 1 ? ' ↑' : ' ↓') : ''}
+                        </button>
+                      )}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-              {board.rows.length === 0 && (
-                <tr><td colSpan={9 + board.extraColumns.length} className="muted empty">No qualified players.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.playerId}>
+                    <td className="num rank">{r.rank}</td>
+                    <td><Link to={`/players/${r.playerId}`}>{r.displayName}</Link></td>
+                    <td>{r.team ?? '–'}</td>
+                    <td className="num">{r.games}</td>
+                    <td className="num">{fmtPct(r.offenseSnapShare)}</td>
+                    <td className="num">{fmtNum(r.volume)}</td>
+                    <td className="num key">{fmtEpa(r.epaPerPlay, 3)}</td>
+                    <td className="num">{fmtEpa(r.totalEpa, 1)}</td>
+                    {board.extraColumns.map((c) => <td key={c} className="num">{fmtExtra(c, r.extra[c])}</td>)}
+                    <td className="num"><GradeChip grade={r.latestScoutGrade} label="Latest scout grade" /></td>
+                  </tr>
+                ))}
+                {rows.length === 0 && (
+                  <tr><td colSpan={columns.length} className="muted empty">No qualified players.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <details className="glossary">
+            <summary>What the columns mean</summary>
+            <dl>
+              <dt>EPA</dt><dd>Expected points added, from nflverse's nflfastR model: how much each play changed the points a team should expect to score on that drive. Positive is good for the offense.</dd>
+              <dt>EPA/play</dt><dd>Total EPA divided by the volume column. Dropbacks (pass attempts plus sacks) for QB, carries for RB, targets for WR and TE.</dd>
+              <dt>Snap %</dt><dd>Average share of the team's offensive snaps in the games he played.</dd>
+              <dt>Target share</dt><dd>Average share of the team's targets in the games he played.</dd>
+              <dt>aDOT</dt><dd>Average depth of target: air yards per target.</dd>
+              <dt>Scout</dt><dd>The latest overall grade from a scout report on the 20-80 scale, where 50 is an average starter.</dd>
+            </dl>
+          </details>
+        </>
       )}
     </section>
   );

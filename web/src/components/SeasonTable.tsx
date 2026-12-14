@@ -56,7 +56,7 @@ const COLUMNS: Record<string, Col[]> = {
   SPEC: base,
 };
 
-export function SeasonTable({ group, seasons }: { group: string; seasons: SeasonLine[] }) {
+export function SeasonTable({ group, seasons, inProgress }: { group: string; seasons: SeasonLine[]; inProgress?: { season: number; week: number } | null }) {
   const cols = COLUMNS[group] ?? COLUMNS.SPEC;
   if (seasons.length === 0) return <p className="muted">No regular-season lines in the loaded seasons.</p>;
   return (
@@ -73,11 +73,19 @@ export function SeasonTable({ group, seasons }: { group: string; seasons: Season
         <tbody>
           {seasons.map((s) => (
             <tr key={s.season}>
-              {cols.map((c, i) => <td key={c.label} className={i > 1 ? 'num' : undefined}>{c.value(s)}</td>)}
+              {cols.map((c, i) => (
+                <td key={c.label} className={i > 1 ? 'num' : undefined}>
+                  {c.value(s)}
+                  {i === 0 && inProgress?.season === s.season && <abbr className="in-progress" title={`Through Week ${inProgress.week}`}>*</abbr>}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
       </table>
+      {inProgress && seasons.some((s) => s.season === inProgress.season) && (
+        <p className="table-note">* {inProgress.season} through Week {inProgress.week}. Snap counts for the latest week can arrive a few days after the game.</p>
+      )}
     </div>
   );
 }

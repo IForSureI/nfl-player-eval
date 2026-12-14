@@ -17,6 +17,14 @@ public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) 
     public DbSet<ScoutReport> ScoutReports => Set<ScoutReport>();
     public DbSet<ScoutReportTrait> ScoutReportTraits => Set<ScoutReportTrait>();
     public DbSet<DataLoad> DataLoads => Set<DataLoad>();
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<ProjectionRun> ProjectionRuns => Set<ProjectionRun>();
+    public DbSet<ProjectionMetric> ProjectionMetrics => Set<ProjectionMetric>();
+    public DbSet<PlayerProjection> PlayerProjections => Set<PlayerProjection>();
+    public DbSet<Board> Boards => Set<Board>();
+    public DbSet<BoardTier> BoardTiers => Set<BoardTier>();
+    public DbSet<BoardEntry> BoardEntries => Set<BoardEntry>();
+    public DbSet<BoardEntryHistory> BoardHistory => Set<BoardEntryHistory>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -70,6 +78,7 @@ public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) 
             e.Property(x => x.Projection).HasMaxLength(20).IsUnicode(false);
             e.Property(x => x.Summary).HasMaxLength(4000);
             e.HasMany(x => x.Traits).WithOne().HasForeignKey(x => x.ScoutReportId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.AuthorUserId).OnDelete(DeleteBehavior.NoAction);
         });
 
         b.Entity<ScoutReportTrait>(e =>
@@ -77,6 +86,82 @@ public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) 
             e.ToTable("scout_report_trait");
             e.HasKey(x => new { x.ScoutReportId, x.Trait });
             e.Property(x => x.Trait).HasMaxLength(40).IsUnicode(false);
+        });
+
+        b.Entity<AppUser>(e =>
+        {
+            e.ToTable("app_user");
+            e.HasKey(x => x.UserId);
+            e.HasIndex(x => x.Username).IsUnique();
+            e.Property(x => x.Username).HasMaxLength(50).IsUnicode(false);
+            e.Property(x => x.DisplayName).HasMaxLength(100);
+            e.Property(x => x.PasswordHash).HasMaxLength(400).IsUnicode(false);
+            e.Property(x => x.Role).HasMaxLength(10).IsUnicode(false);
+        });
+
+        b.Entity<ProjectionRun>(e =>
+        {
+            e.ToTable("projection_run");
+            e.HasKey(x => x.ProjectionRunId);
+            e.HasIndex(x => x.IsActive).IsUnique().HasFilter("is_active = 1");
+            e.Property(x => x.Fingerprint).HasMaxLength(64).IsUnicode(false).IsFixedLength();
+            e.HasMany(x => x.Metrics).WithOne().HasForeignKey(x => x.ProjectionRunId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ProjectionMetric>(e =>
+        {
+            e.ToTable("projection_metric");
+            e.HasKey(x => new { x.ProjectionRunId, x.Metric });
+        });
+
+        b.Entity<PlayerProjection>(e =>
+        {
+            e.ToTable("player_projection");
+            e.HasKey(x => new { x.ProjectionRunId, x.PlayerId, x.Metric });
+            e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId);
+            e.HasOne<ProjectionRun>().WithMany().HasForeignKey(x => x.ProjectionRunId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Board>(e =>
+        {
+            e.ToTable("board");
+            e.HasKey(x => x.BoardId);
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.BoardType).HasMaxLength(12).IsUnicode(false);
+            e.HasIndex(x => new { x.Name, x.Season }).IsUnique();
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.NoAction);
+            e.HasMany(x => x.Tiers).WithOne().HasForeignKey(x => x.BoardId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Entries).WithOne().HasForeignKey(x => x.BoardId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<BoardTier>(e =>
+        {
+            e.ToTable("board_tier");
+            e.HasKey(x => x.TierId);
+            e.Property(x => x.Name).HasMaxLength(50);
+        });
+
+        b.Entity<BoardEntry>(e =>
+        {
+            e.ToTable("board_entry");
+            e.HasKey(x => x.EntryId);
+            e.HasIndex(x => new { x.BoardId, x.PlayerId }).IsUnique();
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId);
+            e.HasOne<BoardTier>().WithMany().HasForeignKey(x => x.TierId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.AddedByUserId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        b.Entity<BoardEntryHistory>(e =>
+        {
+            e.ToTable("board_entry_history");
+            e.HasKey(x => x.HistoryId);
+            e.Property(x => x.Action).HasMaxLength(10).IsUnicode(false);
+            e.Property(x => x.FromTier).HasMaxLength(50);
+            e.Property(x => x.ToTier).HasMaxLength(50);
+            e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId);
+            e.HasOne(x => x.ChangedBy).WithMany().HasForeignKey(x => x.ChangedByUserId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<Board>().WithMany().HasForeignKey(x => x.BoardId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<DataLoad>(e =>

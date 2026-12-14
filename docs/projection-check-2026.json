@@ -1,0 +1,31 @@
+{
+  "season": 2026,
+  "through_week": 14,
+  "pulled_at_utc": "2026-12-14T02:50:23Z",
+  "metrics": [
+    {
+      "metric": "target_share",
+      "n": 319,
+      "model_mae": 0.02977777306292729,
+      "baseline_mae": 0.030690398214030162,
+      "model_better_share": 0.5391849529780565,
+      "band_coverage": 0.780564263322884
+    },
+    {
+      "metric": "carry_share",
+      "n": 95,
+      "model_mae": 0.09958559748874574,
+      "baseline_mae": 0.0940046797378946,
+      "model_better_share": 0.4,
+      "band_coverage": 0.6842105263157895
+    },
+    {
+      "metric": "epa_per_play",
+      "n": 160,
+      "model_mae": 0.12523539893275665,
+      "baseline_mae": 0.1568940047865637,
+      "model_better_share": 0.6,
+      "band_coverage": 0.76875
+    }
+  ]
+}

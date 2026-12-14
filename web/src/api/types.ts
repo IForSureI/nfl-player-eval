@@ -143,6 +143,7 @@ export interface ScoutReport {
   playerId: string;
   playerName: string;
   author: string;
+  authorUserId: number | null;
   reportDate: string;
   positionGroup: string;
   overallGrade: number;
@@ -175,6 +176,9 @@ export interface Filters {
   teams: string[];
   positionGroups: string[];
   seasons: number[];
+  /** The latest season when it is still being played, with its latest loaded week. Null otherwise. */
+  inProgressSeason: number | null;
+  throughWeek: number | null;
 }
 
 export interface DataLoad {
@@ -185,4 +189,165 @@ export interface DataLoad {
   rowsLoaded: number;
   rowsRejected: number;
   notes: string | null;
+}
+
+export type Role = 'Scout' | 'Analyst' | 'Coach' | 'Admin';
+
+export interface User {
+  userId: number;
+  username: string;
+  displayName: string;
+  role: Role;
+  isActive: boolean;
+  createdAtUtc: string;
+  lastLoginUtc: string | null;
+}
+
+export interface LoginResponse {
+  token: string;
+  expiresAtUtc: string;
+  user: User;
+}
+
+export interface CreateUserRequest {
+  username: string;
+  displayName: string;
+  role: Role;
+  password: string;
+}
+
+export interface UpdateUserRequest {
+  displayName?: string;
+  role?: Role;
+  isActive?: boolean;
+  password?: string;
+}
+
+export interface ProjectionMetric {
+  metric: string;
+  label: string;
+  nTrain: number;
+  nValidation: number;
+  modelMae: number;
+  baselineMae: number;
+  beatsBaseline: boolean;
+  bandLow: number;
+  bandHigh: number;
+  bandCoverage: number;
+}
+
+export interface ProjectionRun {
+  projectionRunId: number;
+  modelName: string;
+  targetSeason: number;
+  trainPairs: string;
+  validationPair: string;
+  notes: string | null;
+  createdAtUtc: string;
+  isActive: boolean;
+  metrics: ProjectionMetric[];
+}
+
+export interface PlayerProjection {
+  metric: string;
+  label: string;
+  season: number;
+  projected: number;
+  bandLow: number;
+  bandHigh: number;
+  lastSeasonValue: number;
+  lastSeasonVolume: number;
+  validation: ProjectionMetric;
+}
+
+export interface PlayerProjections {
+  playerId: string;
+  run: ProjectionRun | null;
+  projections: PlayerProjection[];
+}
+
+export interface ProjectionRow {
+  rank: number;
+  playerId: string;
+  displayName: string;
+  team: string | null;
+  positionGroup: string;
+  projected: number;
+  bandLow: number;
+  bandHigh: number;
+  lastSeasonValue: number;
+  lastSeasonVolume: number;
+}
+
+export interface ProjectionBoard {
+  metric: string;
+  label: string;
+  position: string | null;
+  season: number;
+  validation: ProjectionMetric;
+  rows: ProjectionRow[];
+}
+
+export type BoardType = 'draft' | 'free_agent';
+
+export interface BoardSummary {
+  boardId: number;
+  name: string;
+  boardType: BoardType;
+  season: number;
+  entryCount: number;
+  createdBy: string;
+  updatedAtUtc: string;
+}
+
+export interface BoardTier {
+  tierId: number;
+  name: string;
+  sortOrder: number;
+}
+
+export interface GradeRollup {
+  reportCount: number;
+  averageOverall: number | null;
+  latestOverall: number | null;
+  latestReportDate: string | null;
+}
+
+export interface BoardEntry {
+  entryId: number;
+  tierId: number;
+  rank: number;
+  tierRank: number;
+  playerId: string;
+  displayName: string;
+  position: string | null;
+  team: string | null;
+  age: number | null;
+  note: string | null;
+  grades: GradeRollup;
+  currentApyMusd: number | null;
+}
+
+export interface Board {
+  boardId: number;
+  name: string;
+  boardType: BoardType;
+  season: number;
+  createdBy: string;
+  updatedAtUtc: string;
+  tiers: BoardTier[];
+  entries: BoardEntry[];
+}
+
+export interface BoardHistory {
+  historyId: number;
+  playerId: string;
+  playerName: string;
+  action: 'add' | 'move' | 'remove';
+  fromRank: number | null;
+  toRank: number | null;
+  fromTier: string | null;
+  toTier: string | null;
+  changedBy: string;
+  changedAtUtc: string;
 }

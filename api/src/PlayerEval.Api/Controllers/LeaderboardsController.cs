@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PlayerEval.Core.Auth;
 using PlayerEval.Core.Abstractions;
 using PlayerEval.Core.Dtos;
 using PlayerEval.Data.Queries;
@@ -9,6 +11,7 @@ namespace PlayerEval.Api.Controllers;
 [ApiController]
 [Route("api/leaderboards")]
 [Produces("application/json")]
+[Authorize(Policy = Policies.Read)]
 public class LeaderboardsController(ILeaderboardQueries boards) : ControllerBase
 {
     /// <summary>

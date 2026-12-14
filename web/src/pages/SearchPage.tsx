@@ -2,9 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { Filters, PagedResult, PlayerSummary } from '../api/types';
+import { positionName, teamName } from '../lib/format';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB', 'SPEC'];
 const PAGE_SIZE = 25;
+const FEATURED: [string, string][] = [
+  ['00-0036223', 'Jonathan Taylor'], ['00-0039075', 'Puka Nacua'], ['00-0034857', 'Josh Allen'], ['00-0039338', 'Brock Bowers'],
+];
 
 export function SearchPage() {
   const [params, setParams] = useSearchParams();
@@ -53,60 +57,64 @@ export function SearchPage() {
   return (
     <section aria-labelledby="search-title">
       <div className="page-head">
-        <h1 id="search-title">Player search</h1>
-        <p className="muted">Every player with a regular-season snap or stat line from 2023 through 2025.</p>
+        <h1 id="search-title">Players</h1>
+        <p>
+          Every player with a regular-season snap or stat line from {filters?.seasons.at(-1) ?? 2023} through{' '}
+          {filters?.inProgressSeason && filters.throughWeek ? `Week ${filters.throughWeek} of ${filters.inProgressSeason}` : filters?.seasons[0] ?? ''}. Open one for the full file.
+        </p>
       </div>
 
-      <form className="filters" role="search" onSubmit={(e) => e.preventDefault()}>
-        <label className="grow">
-          Name
-          <input type="search" value={text} placeholder="e.g. Taylor" onChange={(e) => setText(e.target.value)} autoFocus />
-        </label>
-        <label>
-          Position
-          <select value={position} onChange={(e) => update({ position: e.target.value })}>
-            <option value="">All</option>
-            {POSITIONS.map((p) => <option key={p}>{p}</option>)}
-          </select>
+      <form className="find" role="search" onSubmit={(e) => e.preventDefault()}>
+        <label className="name-field">
+          <span className="sr-only">Name</span>
+          <input type="search" value={text} placeholder="Type a name, like Taylor" onChange={(e) => setText(e.target.value)} autoFocus />
         </label>
         <label>
           Team
           <select value={team} onChange={(e) => update({ team: e.target.value })}>
-            <option value="">All</option>
-            {(filters?.teams ?? []).map((t) => <option key={t}>{t}</option>)}
+            <option value="">All teams</option>
+            {(filters?.teams ?? []).map((t) => <option key={t} value={t}>{teamName(t)} ({t})</option>)}
           </select>
         </label>
       </form>
+      <p className="try">
+        Or start with a file:{' '}
+        {FEATURED.map(([id, name], i) => (
+          <span key={id}>{i > 0 && (i === FEATURED.length - 1 ? ' or ' : ', ')}<Link to={`/players/${id}`}>{name}</Link></span>
+        ))}.
+      </p>
+      <div className="pos-switch" role="group" aria-label="Position">
+        {['', ...POSITIONS].map((p) => (
+          <button key={p || 'all'} type="button" aria-pressed={position === p} onClick={() => update({ position: p })}>
+            {p || 'All'}
+          </button>
+        ))}
+      </div>
 
       {error && <p className="error" role="alert">{error}</p>}
       {result && (
         <>
           <p className="result-count" aria-live="polite">{result.total.toLocaleString()} players</p>
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th scope="col">Player</th><th scope="col">Pos</th><th scope="col">Team</th>
-                  <th scope="col" className="num">Age</th><th scope="col">College</th><th scope="col" className="num">Last season</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.items.map((p) => (
-                  <tr key={p.playerId}>
-                    <td><Link to={`/players/${p.playerId}`}>{p.displayName}</Link></td>
-                    <td>{p.position ?? '–'}</td>
-                    <td>{p.team ?? '–'}</td>
-                    <td className="num">{p.age ?? '–'}</td>
-                    <td>{p.college ?? '–'}</td>
-                    <td className="num">{p.lastSeason ?? '–'}</td>
-                  </tr>
-                ))}
-                {result.items.length === 0 && (
-                  <tr><td colSpan={6} className="muted empty">No players match those filters.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          {result.items.length === 0 ? (
+            <p className="muted empty">No players match those filters.</p>
+          ) : (
+            <ol className="index" start={(result.page - 1) * result.pageSize + 1}>
+              {result.items.map((p) => (
+                <li key={p.playerId}>
+                  <Link to={`/players/${p.playerId}`} aria-label={p.displayName}>
+                    <span className="index-name">{p.displayName}</span>
+                    <span className="index-role">
+                      {positionName(p.position) ?? 'Player'}{p.team ? `, ${teamName(p.team)}` : ''}
+                    </span>
+                    <span className="index-meta">
+                      {[p.age != null ? `Age ${p.age}` : null, p.college, p.lastSeason ? `Last played ${p.lastSeason}` : null]
+                        .filter(Boolean).join(', ')}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
           {pages > 1 && (
             <nav className="pager" aria-label="Pagination">
               <button className="btn-ghost" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>Previous</button>

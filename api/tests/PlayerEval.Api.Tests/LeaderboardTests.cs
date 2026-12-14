@@ -7,7 +7,7 @@ namespace PlayerEval.Api.Tests;
 
 public class LeaderboardTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.CreateClientAs("scout");
 
     private async Task<LeaderboardDto> Board(string path) =>
         await (await _client.GetAsync($"/api/leaderboards/{path}")).ReadAs<LeaderboardDto>();

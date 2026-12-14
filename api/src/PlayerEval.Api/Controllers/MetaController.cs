@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PlayerEval.Core.Auth;
 using PlayerEval.Core.Abstractions;
 using PlayerEval.Core.Dtos;
 
@@ -7,6 +9,7 @@ namespace PlayerEval.Api.Controllers;
 [ApiController]
 [Route("api/meta")]
 [Produces("application/json")]
+[Authorize(Policy = Policies.Read)]
 public class MetaController(IPlayerQueries players) : ControllerBase
 {
     /// <summary>Teams, position groups and seasons present in the database.</summary>
