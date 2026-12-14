@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, HashRouter } from 'react-router-dom';
-import '@fontsource-variable/figtree';
+import '@fontsource-variable/schibsted-grotesk';
 import App from './App';
 import { IS_DEMO } from './api/client';
 import { AuthProvider } from './auth/AuthContext';

@@ -92,13 +92,13 @@ export function ProjectionsPage() {
       <section className="panel">
         <h2>{active ? `${active.targetSeason} projected leaders` : 'Projected leaders'}</h2>
         <form className="sentence" onSubmit={(e) => e.preventDefault()} aria-label="Leader settings">
-          <span>Leaders in</span>
+          <span>Leaders in</span>{' '}
           <label><span className="sr-only">Metric</span>
             <select value={metric} onChange={(e) => set({ metric: e.target.value, position: METRICS[e.target.value].positions[0] })}>
               {Object.entries(METRICS).map(([k, m]) => <option key={k} value={k}>{m.label.toLowerCase()}</option>)}
             </select>
           </label>
-          <span>among</span>
+          {' '}<span>among</span>{' '}
           <label><span className="sr-only">Position</span>
             <select value={position} onChange={(e) => set({ position: e.target.value })}>
               {METRICS[metric].positions.map((p) => <option key={p}>{p}</option>)}

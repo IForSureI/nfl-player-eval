@@ -71,3 +71,10 @@ export const fmtError = (metric: string, v: number) =>
   metric === 'epa_per_play' ? v.toFixed(3) : `${(v * 100).toFixed(2)} pts`;
 
 export const BOARD_TYPE_LABEL: Record<BoardType, string> = { draft: 'Draft', free_agent: 'Free agent' };
+
+/** OverTheCap lists a traded contract as "PHI/NE": signed with the first team, now with the last. */
+export function signedWith(year: number, team: string) {
+  const parts = team.split('/').map((t) => t.trim()).filter(Boolean);
+  if (parts.length < 2) return `Signed ${year} with the ${team}`;
+  return `Signed ${year} with the ${teamName(parts[0])}, now with the ${teamName(parts[parts.length - 1])}`;
+}

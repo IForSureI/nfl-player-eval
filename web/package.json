@@ -13,7 +13,7 @@
     "build:demo": "tsc -b && VITE_DEMO=true vite build --outDir dist-demo"
   },
   "dependencies": {
-    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

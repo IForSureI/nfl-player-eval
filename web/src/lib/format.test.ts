@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtDraft, fmtEpa, fmtHeight, fmtMoney, fmtPct, gradeBand } from './format';
+import { signedWith, fmtDraft, fmtEpa, fmtHeight, fmtMoney, fmtPct, gradeBand } from './format';
 
 describe('format helpers', () => {
   it('formats height in feet and inches', () => {
@@ -26,5 +26,10 @@ describe('format helpers', () => {
 
   it('bands the 20-80 scale', () => {
     expect([80, 70, 65, 50, 45, 30].map(gradeBand)).toEqual(['elite', 'elite', 'plus', 'avg', 'below', 'poor']);
+  });
+
+  it('says where a traded contract was signed and where it is now', () => {
+    expect(signedWith(2026, 'Colts')).toBe('Signed 2026 with the Colts');
+    expect(signedWith(2024, 'PHI/NE')).toBe('Signed 2024 with the Eagles, now with the Patriots');
   });
 });

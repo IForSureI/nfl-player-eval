@@ -9,7 +9,7 @@ import { ProjectionPanel } from '../components/ProjectionPanel';
 import { ScoutReportForm } from '../components/ScoutReportForm';
 import { SeasonTable } from '../components/SeasonTable';
 import { WeeklyChart } from '../components/WeeklyChart';
-import { fmtDraft, fmtHeight, fmtMoney, fmtPct, positionName, statusName, teamName } from '../lib/format';
+import { signedWith, fmtDraft, fmtHeight, fmtMoney, fmtPct, positionName, statusName, teamName } from '../lib/format';
 
 type Editing = { mode: 'new' } | { mode: 'edit'; report: ScoutReport } | null;
 
@@ -95,8 +95,8 @@ function PlayerView({ playerId }: { playerId: string }) {
             {c ? (
               <>
                 <strong>{fmtMoney(c.apyMusd)} a year</strong> on his current deal: {c.years ?? '?'} years,{' '}
-                {fmtMoney(c.valueMusd)} total, {fmtMoney(c.guaranteedMusd)} guaranteed. Signed {c.yearSigned} with the{' '}
-                {c.team}, {fmtPct(c.apyCapPct, 1)} of the cap at signing.
+                {fmtMoney(c.valueMusd)} total, {fmtMoney(c.guaranteedMusd)} guaranteed. {signedWith(c.yearSigned, c.team)},{' '}
+                {fmtPct(c.apyCapPct, 1)} of the cap at signing.
               </>
             ) : (
               <span className="muted">No active contract in the OverTheCap data.</span>

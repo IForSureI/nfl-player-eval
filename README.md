@@ -39,7 +39,7 @@ The version before it added three things.
 
 - **Player search.** Search by name, position group and current team. Results are paged.
 - **Player profile.** Bio, draft, the last three regular seasons of usage and efficiency, a weekly chart for the latest season, the 2026 projection, scout reports, the current contract and the contract history.
-- **Position boards.** QB, RB, WR and TE boards for any loaded season. Sort by EPA per play, total EPA, volume or snap share. Set your own minimum volume.
+- **Position boards.** QB, RB, WR and TE boards for any loaded season. Rank by EPA per play, total EPA, volume or snap share, and set your own minimum volume. Click any column to re-sort, download the board as CSV, and open a short glossary of the columns.
 - **Scout reports.** Create, list, edit and delete reports. Each report has an overall grade, a projection and trait grades. Traits depend on the player's position group. A WR gets Release, Route Running and Separation. An OL gets Pass Set, Anchor and Hand Usage. The author is always the signed-in user.
 - **Projections.** Each player's 2026 projection with an 80% error band, last season's value, and the model's validation error next to the baseline's. Analysts pick which model run the app shows.
 - **Draft and free-agent boards.** Tiers, ranked entries, drag and drop, keyboard move buttons, a scout grade roll-up per player and a change history.
@@ -170,6 +170,20 @@ What I take from this:
 
 The ETL wrote 807 projections for 2026: 448 target share, 127 carry share and 232 EPA per play.
 
+### How the 2026 projections are holding up
+
+The projections were made from the 2025 season, before any 2026 game. The 2026 season is now being played, so I grade them against it. `tools/check_2026_projections.py` pulls the 2026 nflverse weekly stats and snap counts, builds season-to-date numbers with the same code and the same eligibility rules the model uses, and compares each projection and the last-season baseline with what has happened. The result is saved in [`docs/projection-check-2026.json`](docs/projection-check-2026.json).
+
+Through Week 14 of 2026 (data pulled 2026-12-14 UTC):
+
+| Metric | Players | Model MAE | Last-season baseline MAE | Result | Inside the 80% band |
+|---|---|---|---|---|---|
+| Target share | 319 | 2.98 points | 3.07 points | Model is 3.0% better | 78% |
+| Carry share | 95 | 9.96 points | 9.40 points | Model is 5.9% worse | 68% |
+| EPA per play | 160 | 0.125 | 0.157 | Model is 20.2% better | 77% |
+
+The live season tells the same story as the validation. The model helps most on EPA per play, helps a little on target share, and still loses to the baseline on carry share. The carry share band is too narrow so far: it holds 68% of players, not 80%. A season in progress is a partial test, because shares and efficiency keep moving until Week 18.
+
 ## Draft and free-agent boards
 
 - **Boards.** A board has a name, a type (`draft` or `free_agent`) and a season.
@@ -204,6 +218,7 @@ api/tests/PlayerEval.Api.Tests   xUnit tests that host the real API in memory
 web/src/                pages, components, auth, typed API client (live and demo)
 web/demo/demo-data/     the data snapshot the live demo reads
 tools/export_demo_data.py   exports that snapshot from the running API
+tools/check_2026_projections.py   grades the 2026 projections against the 2026 season so far
 docs/screenshots/       the screenshots above
 ```
 
@@ -266,6 +281,8 @@ Two examples straight from the loaded data:
 
 - Jonathan Taylor's 2025 regular season: 323 carries, 1,585 rushing yards, 18 rushing TDs, +0.064 rushing EPA per carry, and an 83% average offense snap share in 17 games. His active contract on file is 2 years and $44M, signed in 2026, at $22M APY.
 - On the 2025 WR board with at least 50 targets, Puka Nacua leads with +0.574 receiving EPA per target on 166 targets.
+
+I checked the loaded numbers against outside sources on 2026-12-14. ESPN's career pages match every regular-season line I compared: Jonathan Taylor's 2023 to 2025 carries, rushing yards, touchdowns, targets and receiving yards, Puka Nacua's and Jaxon Smith-Njigba's 2025 targets, yards and touchdowns, and Josh Allen's 2023 to 2025 completions, attempts, yards, touchdowns, interceptions and sacks. OverTheCap shows Taylor's 2026 extension at $44M with a $22M APY and $23M fully guaranteed, the same as the app. EPA per play matches a recount from the raw nflverse weekly file.
 
 ### Reconciliation
 

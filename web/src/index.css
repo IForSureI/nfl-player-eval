@@ -19,12 +19,11 @@
   --usage: #cdb6c4;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
-  font-family: "Figtree Variable", "Figtree", system-ui, sans-serif;
+  font-family: "Schibsted Grotesk Variable", "Schibsted Grotesk", system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
   color: var(--ink);
   background: var(--page);
-  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -112,7 +111,8 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .filters .grow { flex: 1 1 280px; }
 
 /* A control set written as a sentence: "WR in 2025, ranked by EPA per play, at least 50 targets." */
-.sentence { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; font-size: 1.2rem; font-weight: 600; margin-bottom: 24px; line-height: 1.6; }
+.sentence { display: block; font-size: 1.2rem; font-weight: 600; margin-bottom: 24px; line-height: 1.6; }
+.sentence label { display: inline; }
 .sentence select, .sentence input { font-size: 1.2rem; font-weight: 750; color: var(--blue); min-height: 0; padding: 0 2px; }
 .sentence input[type="number"] { width: 4.5ch; }
 
@@ -379,7 +379,8 @@ td.rank { font-size: 1.25rem; font-weight: 800; color: var(--ink); width: 3ch; }
 
 @media (max-width: 640px) {
   .spec div { padding-right: 16px; margin-right: 16px; }
-  .sentence, .sentence select, .sentence input { font-size: 1.05rem; }
+  .sentence, .sentence label { display: inline; }
+.sentence select, .sentence input { font-size: 1.05rem; }
   .tabs a { font-size: 1.3rem; }
 }
 
@@ -392,3 +393,14 @@ table.data td a { color: var(--ink); font-weight: 650; }
 @media (hover: hover) and (pointer: fine) { table.data td a:hover { color: var(--blue); } }
 .entry[draggable="false"] { grid-template-columns: 40px minmax(0, 1fr) auto 90px; }
 @media (max-width: 960px) { .entry[draggable="false"] { grid-template-columns: 34px minmax(0, 1fr); } }
+
+
+.board-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.th-sort { background: none; border: 0; padding: 0; min-height: 0; font: inherit; color: inherit; cursor: pointer; text-align: inherit; }
+@media (hover: hover) and (pointer: fine) { .th-sort:hover { color: var(--blue); } }
+th[aria-sort] .th-sort { color: var(--blue); }
+.glossary { margin-top: 22px; max-width: 80ch; }
+.glossary summary { cursor: pointer; color: var(--blue); font-weight: 650; }
+.glossary dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 12px 0 0; }
+.glossary dt { font-weight: 750; }
+.glossary dd { margin: 0; color: var(--ink-soft); }

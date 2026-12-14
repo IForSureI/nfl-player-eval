@@ -64,7 +64,7 @@ export function ProjectionPanel({ data, position }: { data: PlayerProjections | 
 
   return (
     <section className="capsule" aria-label={`${season} projection`}>
-      <p className="capsule-season">{season} projection, model {data.run.modelName}</p>
+      <p className="capsule-season">{season} projection from his {season - 1} season, model {data.run.modelName}</p>
       <p className="capsule-metric">{main.label}</p>
       <p className="capsule-value">{fmtMetric(main.metric, main.projected)}</p>
       <p className="capsule-band">
