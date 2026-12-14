@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Leaderboard, LeaderboardRow, PlayerSummary } from './types';
-import { filterBoard, searchIndex } from './demo';
+import { demoApi, filterBoard, searchIndex } from './demo';
 
 const player = (playerId: string, displayName: string, position: string, team: string | null): PlayerSummary => ({
   playerId, displayName, position, positionGroup: position, team, college: null, age: null, status: 'ACT', lastSeason: 2025,
@@ -51,5 +51,20 @@ describe('filterBoard', () => {
     const b = filterBoard(board, 10, 2);
     expect(b.minVolume).toBe(50);
     expect(b.rows).toHaveLength(2);
+  });
+});
+
+describe('demo data loading', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('retries a file after a failed request instead of caching the failure', async () => {
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new TypeError('network down'))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ pulledAtUtc: '2026-12-14T00:00:00Z' }]), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(demoApi.dataLoads()).rejects.toThrow('network down');
+    await Promise.resolve();
+    await expect(demoApi.dataLoads()).resolves.toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

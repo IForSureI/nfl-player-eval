@@ -13,7 +13,7 @@ public record BoardEntryDto(
     string? Team, int? Age, string? Note, GradeRollupDto Grades, decimal? CurrentApyMusd);
 
 public record BoardDto(
-    int BoardId, string Name, string BoardType, short Season, string CreatedBy, DateTime UpdatedAtUtc,
+    int BoardId, string Name, string BoardType, short Season, string CreatedBy, int CreatedByUserId, DateTime UpdatedAtUtc,
     IReadOnlyList<BoardTierDto> Tiers, IReadOnlyList<BoardEntryDto> Entries);
 
 public record BoardHistoryDto(

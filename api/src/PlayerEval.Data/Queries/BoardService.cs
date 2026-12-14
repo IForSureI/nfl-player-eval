@@ -66,7 +66,7 @@ public class BoardService(PlayerEvalDbContext db, TimeProvider clock) : IBoardSe
 
         var ordered = Ordered(board);
         return new BoardDto(
-            board.BoardId, board.Name, board.BoardType, board.Season, creator,
+            board.BoardId, board.Name, board.BoardType, board.Season, creator, board.CreatedByUserId,
             DateTime.SpecifyKind(board.UpdatedAtUtc, DateTimeKind.Utc),
             board.Tiers.OrderBy(t => t.SortOrder).Select(t => new BoardTierDto(t.TierId, t.Name, t.SortOrder)).ToList(),
             ordered.Select((e, i) => new BoardEntryDto(
@@ -210,13 +210,15 @@ public class BoardService(PlayerEvalDbContext db, TimeProvider clock) : IBoardSe
         return WriteResult<BoardDto>.Ok((await GetAsync(boardId, ct))!);
     }
 
-    public async Task<bool> DeleteAsync(int boardId, CancellationToken ct)
+    public async Task<WriteResult<bool>> DeleteAsync(int boardId, Actor actor, CancellationToken ct)
     {
         var board = await db.Boards.FirstOrDefaultAsync(b => b.BoardId == boardId, ct);
-        if (board is null) return false;
+        if (board is null) return WriteResult<bool>.Missing();
+        // Deleting removes the board's history too, so only its creator or an Admin may do it.
+        if (!actor.IsAdmin && board.CreatedByUserId != actor.UserId) return WriteResult<bool>.Denied();
         db.Boards.Remove(board);
         await db.SaveChangesAsync(ct);
-        return true;
+        return WriteResult<bool>.Ok(true);
     }
 
     private Task<Board?> LoadTracked(int boardId, CancellationToken ct) =>

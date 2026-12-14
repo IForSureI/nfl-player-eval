@@ -131,6 +131,22 @@ def _model():
     return make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-2, 3, 30)))
 
 
+def held_out_coverage(resid: np.ndarray, folds: int = 5, seed: int = 7) -> float:
+    """How often the 80% band holds for players it was not built from.
+
+    The band's edges are the 10th and 90th percentiles of the validation residuals, so measuring
+    it on those same residuals gives 80% by construction. Instead, split the residuals into folds,
+    set the edges from the other folds, and count how many players in the held-out fold land inside.
+    """
+    idx = np.random.default_rng(seed).permutation(len(resid))
+    inside = 0
+    for part in np.array_split(idx, folds):
+        rest = np.setdiff1d(idx, part)
+        lo, hi = np.percentile(resid[rest], [10, 90])
+        inside += int(np.sum((resid[part] >= lo) & (resid[part] <= hi)))
+    return inside / len(resid)
+
+
 def evaluate(s: pd.DataFrame, metric: str, train_from: int, validate_from: int) -> tuple[MetricResult, object]:
     train = pairs(s, metric, train_from)
     valid = pairs(s, metric, validate_from)
@@ -138,7 +154,7 @@ def evaluate(s: pd.DataFrame, metric: str, train_from: int, validate_from: int) 
     pred = model.predict(feature_frame(valid, metric))
     resid = valid["actual"].to_numpy() - pred
     low, high = np.percentile(resid, [10, 90])
-    coverage = float(np.mean((resid >= low) & (resid <= high)))
+    coverage = held_out_coverage(resid)
     return MetricResult(
         metric=metric,
         n_train=len(train),
@@ -151,22 +167,26 @@ def evaluate(s: pd.DataFrame, metric: str, train_from: int, validate_from: int) 
     ), model
 
 
+def _bounded(metric: str, values: np.ndarray) -> np.ndarray:
+    """A share, its band included, cannot leave [0, 1]. EPA per play has no bound."""
+    return values if metric == "epa_per_play" else np.clip(values, 0.0, 1.0)
+
+
 def project(s: pd.DataFrame, metric: str, fit_from: list[int], project_from: int, band: MetricResult) -> pd.DataFrame:
     """Refit on all available pairs and project project_from + 1 for players eligible in project_from."""
     train = pd.concat([pairs(s, metric, y) for y in fit_from], ignore_index=True)
     model = _model().fit(feature_frame(train, metric), train["actual"])
     prior = s[(s["season"] == project_from) & _eligible(s, metric)].reset_index(drop=True)
     pred = model.predict(feature_frame(prior, metric))
-    if metric != "epa_per_play":
-        pred = np.clip(pred, 0.0, 1.0)  # a share cannot leave [0, 1]
+    pred = _bounded(metric, pred)
     return pd.DataFrame({
         "player_id": prior["player_id"],
         "metric": metric,
         "season": project_from + 1,
         "position_group": prior["position_group"],
         "projected": pred,
-        "band_low": pred + band.band_low,
-        "band_high": pred + band.band_high,
+        "band_low": _bounded(metric, pred + band.band_low),
+        "band_high": _bounded(metric, pred + band.band_high),
         "last_season_value": prior[metric],
         "last_season_volume": (prior["epa_volume"] if metric == "epa_per_play"
                                else prior["targets" if metric == "target_share" else "carries"]).astype(int),

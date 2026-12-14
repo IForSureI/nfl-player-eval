@@ -5,8 +5,10 @@ import type { BoardSummary, BoardType } from '../api/types';
 import { can } from '../auth/permissions';
 import { useAuth } from '../auth/useAuth';
 import { BOARD_TYPE_LABEL } from '../lib/format';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function PrefBoardsPage() {
+  usePageTitle('Draft and FA boards');
   const { user } = useAuth();
   const navigate = useNavigate();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);

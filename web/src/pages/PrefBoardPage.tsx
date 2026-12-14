@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import type { Board, BoardEntry, BoardHistory, PlayerSummary } from '../api/types';
 import { can } from '../auth/permissions';
@@ -7,6 +7,7 @@ import { useAuth } from '../auth/useAuth';
 import { GradeChip } from '../components/GradeChip';
 import { dropOnEntry, dropOnTier, step, type MoveTarget } from '../lib/boardMoves';
 import { BOARD_TYPE_LABEL, fmtMoney } from '../lib/format';
+import { usePageTitle } from '../lib/usePageTitle';
 
 function describe(h: BoardHistory) {
   if (h.action === 'add') return <>added <strong>{h.playerName}</strong> at #{h.toRank} ({h.toTier})</>;
@@ -26,6 +27,10 @@ export function PrefBoardPage() {
   const [dragging, setDragging] = useState<number | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  const [failure, setFailure] = useState<string | null>(null);
+  const [tierName, setTierName] = useState('');
+  const navigate = useNavigate();
+  usePageTitle(board?.name ?? 'Board');
 
   const refreshHistory = useCallback(() => api.boardHistory(id).then(setHistory).catch(() => setHistory([])), [id]);
   useEffect(() => {
@@ -33,13 +38,35 @@ export function PrefBoardPage() {
     refreshHistory();
   }, [id, refreshHistory]);
 
-  async function apply(work: Promise<Board>, message: string) {
+  async function apply(work: Promise<Board>, message: string): Promise<boolean> {
     try {
       setBoard(await work);
       setStatus(message);
+      setFailure(null);
       await refreshHistory();
+      return true;
     } catch (e) {
-      setStatus(e instanceof ApiError ? Object.values(e.fieldErrors).flat().join(' ') || e.message : 'Change failed.');
+      // Shown on screen and announced, so a failed change never looks like it worked.
+      const text = e instanceof ApiError ? Object.values(e.fieldErrors).flat().join(' ') || e.message : 'The change did not save. Try again.';
+      setFailure(text);
+      setStatus(text);
+      return false;
+    }
+  }
+
+  async function addTier(e: FormEvent) {
+    e.preventDefault();
+    const name = tierName.trim();
+    if (name && await apply(api.addTier(id, name), `Added tier ${name}.`)) setTierName('');
+  }
+
+  async function deleteBoard() {
+    if (!board || !window.confirm(`Delete "${board.name}" with all its players and history? This cannot be undone.`)) return;
+    try {
+      await api.deleteBoard(id);
+      navigate('/pref-boards');
+    } catch (e) {
+      setFailure(e instanceof ApiError ? e.message : 'Could not delete the board.');
     }
   }
 
@@ -76,6 +103,7 @@ export function PrefBoardPage() {
         </p>
       </div>
       <p className="sr-only" role="status" aria-live="polite">{status}</p>
+      {failure && <p className="notice error">{failure}</p>}
 
       <div className="pref-layout">
         <div>
@@ -133,6 +161,17 @@ export function PrefBoardPage() {
         </div>
 
         <aside className="panel history" aria-labelledby="history-title">
+          {editable && (
+            <div className="board-admin">
+              <form className="add-tier" onSubmit={addTier} aria-label="Add a tier">
+                <label>New tier<input value={tierName} maxLength={50} placeholder="Tier name" onChange={(e) => setTierName(e.target.value)} /></label>
+                <button type="submit" className="btn-ghost" disabled={!tierName.trim()}>Add tier</button>
+              </form>
+              {(user?.role === 'Admin' || user?.userId === board.createdByUserId) && (
+                <button type="button" className="btn-ghost danger" onClick={deleteBoard}>Delete board</button>
+              )}
+            </div>
+          )}
           <h2 id="history-title">Change history</h2>
           {history.length === 0 && <p className="muted">No changes yet.</p>}
           <ol className="history-list">

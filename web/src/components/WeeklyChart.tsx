@@ -110,7 +110,9 @@ export function WeeklyChart({ season, weeks, throughWeek }: Props) {
         ))}
         {weeks.map((w) => (
           <rect key={`h${w.week}`} data-testid={`week-${w.week}`} x={PAD_L + (w.week - 1) * slot} y={0} width={slot}
-            height={H - 18} fill="transparent" onMouseEnter={() => setHover(w)} onFocus={() => setHover(w)}>
+            height={H - 18} fill="transparent" className="week-target" tabIndex={0}
+            aria-label={`Week ${w.week}: ${fmtPct(w.offenseSnapShare)} of snaps, EPA ${fmtEpa(w.totalEpa)}`}
+            onMouseEnter={() => setHover(w)} onFocus={() => setHover(w)}>
             <title>{`Week ${w.week}: ${fmtPct(w.offenseSnapShare)} snaps, EPA ${fmtEpa(w.totalEpa)}`}</title>
           </rect>
         ))}

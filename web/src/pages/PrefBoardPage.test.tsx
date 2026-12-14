@@ -15,7 +15,7 @@ const entry = (entryId: number, tierId: number, tierRank: number, rank: number, 
   currentApyMusd: entryId === 1 ? 22 : null,
 });
 const board: Board = {
-  boardId: 7, name: '2027 FA receivers', boardType: 'free_agent', season: 2027, createdBy: 'Test Scout', updatedAtUtc: '',
+  boardId: 7, name: '2027 FA receivers', boardType: 'free_agent', season: 2027, createdBy: 'Test Scout', createdByUserId: 2, updatedAtUtc: '',
   tiers: [{ tierId: 1, name: 'Priority', sortOrder: 1 }, { tierId: 2, name: 'Target', sortOrder: 2 }],
   entries: [entry(1, 1, 1, 1, 'Avery Flanker', 1), entry(2, 1, 2, 2, 'Blake Slot'), entry(3, 2, 1, 3, 'Casey Reserve')],
 };
@@ -69,5 +69,35 @@ describe('PrefBoardPage', () => {
     expect(call[0]).toBe('/api/boards/7/entries/2/move');
     expect(JSON.parse(call[1]!.body as string)).toEqual({ tierId: 2, tierRank: 1 });
     expect(screen.getByTestId('entry-1')).toHaveAttribute('draggable', 'true');
+  });
+
+  it('adds a tier, and shows a failed change on screen instead of only to screen readers', async () => {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url === '/api/boards/7/history') return json(history);
+      if (url === '/api/boards/7/tiers' && init?.method === 'POST')
+        return Promise.resolve(new Response(JSON.stringify({ errors: { name: ['Tier names must be unique.'] } }), { status: 400 }));
+      return json(board);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    signInAs(userWith('Scout', 2));
+    render(page());
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('New tier'), 'Priority');
+    await user.click(screen.getByRole('button', { name: 'Add tier' }));
+    const shown = await screen.findAllByText('Tier names must be unique.');
+    expect(shown.some((el) => el.classList.contains('notice'))).toBe(true);
+    expect(JSON.parse(fetchMock.mock.calls.find(([u]) => u === '/api/boards/7/tiers')![1]!.body as string)).toEqual({ name: 'Priority' });
+  });
+
+  it('offers Delete board only to the board\'s creator or an Admin', async () => {
+    stub();
+    signInAs(userWith('Scout', 99));
+    const { unmount } = render(page());
+    await screen.findByText('Avery Flanker');
+    expect(screen.queryByRole('button', { name: 'Delete board' })).not.toBeInTheDocument();
+    unmount();
+    signInAs(userWith('Scout', 2));
+    render(page());
+    expect(await screen.findByRole('button', { name: 'Delete board' })).toBeInTheDocument();
   });
 });

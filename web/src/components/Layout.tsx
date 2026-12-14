@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from './ErrorBoundary';
 import { IS_DEMO, api } from '../api/client';
 import type { DataLoad } from '../api/types';
 import { useAuth } from '../auth/useAuth';
@@ -27,6 +28,16 @@ function CropMark({ corner }: { corner: 'tl' | 'tr' | 'bl' | 'br' }) {
 
 export function Layout() {
   const { user, signOut } = useAuth();
+  const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  const firstRender = useRef(true);
+  // After a client-side navigation, move focus to the new sheet so keyboard and screen reader
+  // users start at the top of the page they asked for, as they would after a full page load.
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    mainRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [pathname]);
   const [loads, setLoads] = useState<DataLoad[]>([]);
   useEffect(() => {
     api.dataLoads().then(setLoads).catch(() => setLoads([]));
@@ -37,7 +48,8 @@ export function Layout() {
 
   return (
     <div className="shell">
-      <a href="#main" className="skip-link">Skip to content</a>
+      {/* A button, not href="#main": the demo's hash router would read #main as a route. */}
+      <button type="button" className="skip-link" onClick={() => mainRef.current?.focus()}>Skip to content</button>
       <header className="masthead">
         <Link to="/" className="brand"><RegTarget />Player Evaluation</Link>
         {IS_DEMO ? (
@@ -58,13 +70,18 @@ export function Layout() {
           <NavLink to="/" end>Players</NavLink>
           <NavLink to="/board/WR">Position boards</NavLink>
           <NavLink to="/pref-boards">Draft and FA boards</NavLink>
+          <NavLink to="/compare">Compare</NavLink>
           <NavLink to="/projections">Projections</NavLink>
           {can(user, 'manageUsers') && <NavLink to="/users">Users</NavLink>}
         </nav>
         <div className="sheet-frame">
-          <main id="main" className="sheet">
+          <main id="main" className="sheet" ref={mainRef} tabIndex={-1}>
             <CropMark corner="tl" /><CropMark corner="tr" /><CropMark corner="bl" /><CropMark corner="br" />
-            <Outlet />
+            <ErrorBoundary key={pathname}>
+              <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </main>
         </div>
       </div>

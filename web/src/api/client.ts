@@ -86,6 +86,7 @@ const liveApi = {
   boardHistory: (id: number) => request<BoardHistory[]>(`/api/boards/${id}/history`),
   createBoard: (body: { name: string; boardType: BoardType; season: number }) =>
     request<Board>('/api/boards', { method: 'POST', body: JSON.stringify(body) }),
+  deleteBoard: (id: number) => request<void>(`/api/boards/${id}`, { method: 'DELETE' }),
   addTier: (id: number, name: string) =>
     request<Board>(`/api/boards/${id}/tiers`, { method: 'POST', body: JSON.stringify({ name }) }),
   addBoardEntry: (id: number, body: { playerId: string; tierId: number; note?: string }) =>

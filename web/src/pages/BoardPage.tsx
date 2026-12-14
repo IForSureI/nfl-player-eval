@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { Filters, Leaderboard } from '../api/types';
 import { boardColumns, downloadCsv, sortRows } from '../lib/boardTable';
 import { GradeChip } from '../components/GradeChip';
 import { fmtEpa, fmtNum, fmtPct, seasonLabel } from '../lib/format';
+import { usePageTitle } from '../lib/usePageTitle';
+import { MAX_COMPARE } from '../lib/compare';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE'];
 const SORTS: Record<string, string> = {
@@ -42,6 +44,24 @@ export function BoardPage() {
     else next.delete(k);
     setParams(next, { replace: true });
   };
+
+  usePageTitle(`${position} board`);
+  const navigate = useNavigate();
+  const [picked, setPicked] = useState<string[]>([]);
+  const togglePick = (id: string) =>
+    setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < MAX_COMPARE ? [...cur, id] : cur));
+
+  // The minimum is typed, so wait for a pause before asking for a new board. null means not editing.
+  const [minText, setMinText] = useState<string | null>(null);
+  useEffect(() => {
+    if (minText === null) return undefined;
+    const id = setTimeout(() => {
+      const n = Number(minText);
+      set('min', minText === '' || !Number.isFinite(n) ? '' : String(Math.min(Math.max(Math.round(n), 0), 2000)));
+      setMinText(null);
+    }, 400);
+    return () => clearTimeout(id);
+  }, [minText]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [filters, setFilters] = useState<Filters | null>(null);
   useEffect(() => { api.filters().then((f) => { setSeasons(f.seasons); setFilters(f); }).catch(() => setSeasons([])); }, []);
@@ -93,18 +113,25 @@ export function BoardPage() {
         <span>, with at least</span>{' '}
         <label>
           <span className="sr-only">Minimum {board?.volumeLabel.toLowerCase() ?? 'volume'}</span>
-          <input type="number" min={0} max={2000} step={10} value={minVolume ?? board?.minVolume ?? ''}
-            onChange={(e) => set('min', e.target.value)} />
+          <input type="number" min={0} max={2000} step={10} value={minText ?? minVolume ?? board?.minVolume ?? ''}
+            onChange={(e) => setMinText(e.target.value)} />
         </label>
         {' '}<span>{board?.volumeLabel.toLowerCase() ?? 'plays'}.</span>
       </form>
 
       {error && <p className="error" role="alert">{error}</p>}
+      {!board && !error && <p className="muted" role="status">Loading the board…</p>}
       {board && (
         <>
           <div className="board-tools">
-            <p className="muted">Click a column name to re-sort these rows. The # column keeps the board's ranking.</p>
-            <button type="button" className="btn-ghost" onClick={() => downloadCsv(board, columns, rows)}>Download CSV</button>
+            <p className="muted">Click a column name to re-sort these rows. The # column keeps the board's ranking. Check up to {MAX_COMPARE} players to compare them.</p>
+            <span className="board-actions">
+              <button type="button" className="btn-ghost" disabled={picked.length < 2}
+                onClick={() => navigate(`/compare?ids=${picked.join(',')}${season ? `&season=${season}` : `&season=${board.season}`}`)}>
+                Compare {picked.length ? `${picked.length} ` : ''}checked
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => downloadCsv(board, columns, rows)}>Download CSV</button>
+            </span>
           </div>
           <div className="table-wrap">
             <table className="data board">
@@ -129,7 +156,14 @@ export function BoardPage() {
                 {rows.map((r) => (
                   <tr key={r.playerId}>
                     <td className="num rank">{r.rank}</td>
-                    <td><Link to={`/players/${r.playerId}`}>{r.displayName}</Link></td>
+                    <td>
+                      <span className="pick">
+                        <input type="checkbox" checked={picked.includes(r.playerId)} onChange={() => togglePick(r.playerId)}
+                          disabled={!picked.includes(r.playerId) && picked.length >= MAX_COMPARE}
+                          aria-label={`Compare ${r.displayName}`} />
+                        <Link to={`/players/${r.playerId}`}>{r.displayName}</Link>
+                      </span>
+                    </td>
                     <td>{r.team ?? '–'}</td>
                     <td className="num">{r.games}</td>
                     <td className="num">{fmtPct(r.offenseSnapShare)}</td>

@@ -129,3 +129,53 @@ public class LoginRateLimitTests(RateLimitedApiFactory factory) : IClassFixture<
         Assert.Equal(2, codes.Count(c => c == HttpStatusCode.TooManyRequests));
     }
 }
+
+public class AccountLockoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private static LoginRequest Wrong(string name) => new(name, "wrong-password-123");
+
+    [Fact]
+    public async Task Five_failures_lock_the_username_even_with_the_right_password()
+    {
+        var client = factory.CreateClient();
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/login", Wrong("Analyst"))).StatusCode);
+
+        var locked = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest("analyst", TestData.Password));
+        Assert.Equal(HttpStatusCode.TooManyRequests, locked.StatusCode);
+        Assert.Contains("Try again in 15 minutes", await locked.Content.ReadAsStringAsync());
+
+        // Other accounts are not affected.
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/login", new LoginRequest("coach", TestData.Password))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Unknown_usernames_lock_the_same_way_so_a_lockout_reveals_nothing()
+    {
+        var client = factory.CreateClient();
+        for (var i = 0; i < 5; i++)
+            await client.PostAsJsonAsync("/api/auth/login", Wrong("nobody-here"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PostAsJsonAsync("/api/auth/login", Wrong("nobody-here"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_successful_sign_in_resets_the_count()
+    {
+        var client = factory.CreateClient();
+        for (var i = 0; i < 4; i++)
+            await client.PostAsJsonAsync("/api/auth/login", Wrong("scout2"));
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/login", new LoginRequest("scout2", TestData.Password))).StatusCode);
+        for (var i = 0; i < 4; i++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/login", Wrong("scout2"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Responses_carry_security_headers()
+    {
+        var response = await factory.CreateClient().GetAsync("/health");
+        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Contains("frame-ancestors 'none'", response.Headers.GetValues("Content-Security-Policy").Single());
+        // Swagger is off outside development.
+        Assert.NotEqual(HttpStatusCode.OK, (await factory.CreateClient().GetAsync("/swagger/v1/swagger.json")).StatusCode);
+    }
+}

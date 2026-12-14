@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using PlayerEval.Api.Auth;
@@ -26,6 +27,7 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 
 builder.Services.AddPlayerEvalData(connectionString ?? "Server=unused");
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddSingleton<LoginThrottle>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -114,17 +116,44 @@ builder.Services.AddSwaggerGen(o =>
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(allowedOrigins).AllowAnyHeader().WithMethods("GET", "POST", "PUT", "DELETE")));
 
+// nginx sits in front of the API and passes the browser's address in X-Forwarded-For. Trust that
+// header only from private networks (the Docker network), so the login limiter counts each client
+// separately and nobody on the internet can spoof an address.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+    o.ForwardLimit = 1;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+    foreach (var cidr in new[] { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8" })
+    {
+        var parts = cidr.Split('/');
+        o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse(parts[0]), int.Parse(parts[1])));
+    }
+});
+
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseSwagger();
-app.UseSwaggerUI();
+// Swagger is for development. docker-compose turns it on for the local stack with Swagger__Enabled.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue("Swagger:Enabled", false))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.UseCors();
 app.Use(async (ctx, next) =>
 {
-    ctx.Response.Headers.XContentTypeOptions = "nosniff";
-    ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
+    var h = ctx.Response.Headers;
+    h.XContentTypeOptions = "nosniff";
+    h["Referrer-Policy"] = "no-referrer";
+    h.XFrameOptions = "DENY";
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    // The API returns JSON only. Swagger UI needs its own scripts and styles.
+    if (!ctx.Request.Path.StartsWithSegments("/swagger"))
+        h.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
     await next();
 });
 app.UseAuthentication();

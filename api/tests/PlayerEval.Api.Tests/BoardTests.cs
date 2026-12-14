@@ -180,6 +180,20 @@ public class BoardTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Only_the_creator_or_an_admin_can_delete_a_board()
+    {
+        var b = await NewBoard();
+        var other = factory.CreateClientAs("scout2");
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.DeleteAsync($"/api/boards/{b.BoardId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _scout.GetAsync($"/api/boards/{b.BoardId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync("/api/boards/999999")).StatusCode);
+
+        var admin = factory.CreateClientAs("admin");
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/boards/{b.BoardId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _scout.GetAsync($"/api/boards/{b.BoardId}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Board_list_shows_counts_and_creator()
     {
         var b = await Add(await NewBoard(), TestData.ReceiverA);

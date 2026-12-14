@@ -43,6 +43,16 @@ public class ScoutReportTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_scout_east_of_utc_can_file_on_their_own_today()
+    {
+        // The test clock is 15:00 UTC on Dec 13, which is already Dec 14 in Sydney or Tokyo.
+        var r = Valid();
+        r.ReportDate = new DateOnly(2026, 12, 14);
+        var report = await Create(r);
+        Assert.Equal(new DateOnly(2026, 12, 14), report.ReportDate);
+    }
+
+    [Fact]
     public async Task Created_report_is_listed_for_the_player_and_on_the_profile()
     {
         var request = Valid(TestData.Passer);
@@ -85,7 +95,7 @@ public class ScoutReportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "overallGrade", r => r.OverallGrade = 85 },
         { "overallGrade", r => r.OverallGrade = 15 },
         { "overallGrade", r => r.OverallGrade = null },
-        { "reportDate", r => r.ReportDate = new DateOnly(2026, 12, 14) },
+        { "reportDate", r => r.ReportDate = new DateOnly(2026, 12, 15) },
         { "reportDate", r => r.ReportDate = null },
         { "projection", r => r.Projection = "Hall of Fame" },
         { "summary", r => r.Summary = new string('x', 4001) },

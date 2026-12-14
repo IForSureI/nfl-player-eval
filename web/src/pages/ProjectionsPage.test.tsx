@@ -56,4 +56,12 @@ describe('ProjectionsPage', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/projections/runs/2/activate', expect.objectContaining({ method: 'POST' }));
     expect(await screen.findByText('Run 2 is now active.')).toBeInTheDocument();
   });
+
+  it('falls back to the default metric when the address names one that does not exist', async () => {
+    const fetchMock = stub();
+    signInAs(userWith('Coach'));
+    render(withProviders(<Routes><Route path="/projections" element={<ProjectionsPage />} /></Routes>, '/projections?metric=nope&position=K'));
+    expect(await screen.findByRole('link', { name: 'Puka Nacua' })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('metric=target_share') && String(url).includes('position=WR'))).toBe(true);
+  });
 });

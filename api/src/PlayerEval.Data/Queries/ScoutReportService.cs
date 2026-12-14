@@ -9,7 +9,11 @@ namespace PlayerEval.Data.Queries;
 
 public class ScoutReportService(PlayerEvalDbContext db, TimeProvider clock) : IScoutReportService
 {
-    private DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    /// <summary>
+    /// The latest calendar date anywhere on earth (UTC+14). A scout's "today" is never rejected as
+    /// a future date, whatever their time zone.
+    /// </summary>
+    private DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime.AddHours(14));
 
     public async Task<IReadOnlyList<ScoutReportDto>> ListForPlayerAsync(string playerId, CancellationToken ct) =>
         (await Reports().Where(r => r.PlayerId == playerId).ToListAsync(ct))

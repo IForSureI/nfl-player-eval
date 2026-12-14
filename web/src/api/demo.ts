@@ -28,10 +28,13 @@ const cache = new Map<string, Promise<unknown>>();
 
 function load<T>(file: string): Promise<T> {
   if (!cache.has(file)) {
-    cache.set(file, fetch(ROOT + file).then((res) => {
+    const request = fetch(ROOT + file).then((res) => {
       if (!res.ok) throw Object.assign(new Error(res.status === 404 ? 'Not found.' : `Request failed (${res.status})`), { status: res.status });
       return res.json();
-    }));
+    });
+    // A failed request is dropped from the cache, so a network blip doesn't stick until reload.
+    request.catch(() => cache.delete(file));
+    cache.set(file, request);
   }
   return cache.get(file) as Promise<T>;
 }
@@ -112,6 +115,7 @@ export const demoApi = {
   boardHistory: (id: number) => load<BoardHistory[]>(`boards/${id}-history.json`),
   createBoard: readOnly,
   addTier: readOnly,
+  deleteBoard: readOnly,
   addBoardEntry: readOnly,
   moveBoardEntry: readOnly,
   removeBoardEntry: readOnly,

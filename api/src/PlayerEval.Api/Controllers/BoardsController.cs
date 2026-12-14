@@ -12,7 +12,7 @@ namespace PlayerEval.Api.Controllers;
 [Route("api/boards")]
 [Produces("application/json")]
 [Authorize(Policy = Policies.Read)]
-public class BoardsController(IBoardService boards) : ControllerBase
+public class BoardsController(IBoardService boards, ILogger<BoardsController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<BoardSummaryDto>>> List(CancellationToken ct) => Ok(await boards.ListAsync(ct));
@@ -64,10 +64,20 @@ public class BoardsController(IBoardService boards) : ControllerBase
     public Task<ActionResult<BoardDto>> RemoveEntry(int id, int entryId, CancellationToken ct) =>
         Respond(boards.RemoveEntryAsync(id, entryId, User.ToActor(), ct));
 
+    /// <summary>Delete a board with its tiers, entries and history. Only its creator or an Admin may.</summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = Policies.EditBoards)]
-    public async Task<IActionResult> Delete(int id, CancellationToken ct) =>
-        await boards.DeleteAsync(id, ct) ? NoContent() : NotFound();
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        var result = await boards.DeleteAsync(id, User.ToActor(), ct);
+        if (result.NotFound) return NotFound();
+        if (result.Forbidden) return Forbid();
+        logger.LogInformation("Board {BoardId} deleted by {Username}", id, User.ToActor().Username);
+        return NoContent();
+    }
 
     private async Task<ActionResult<BoardDto>> Respond(Task<WriteResult<BoardDto>> work)
     {
