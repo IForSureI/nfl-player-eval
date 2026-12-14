@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { api, configureAuth } from '../api/client';
+import { IS_DEMO, api, configureAuth } from '../api/client';
+import { DEMO_USER } from '../api/demo';
 import type { User } from '../api/types';
 import { AuthContext } from './useAuth';
 
@@ -40,6 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(next);
   }, []);
 
-  const value = useMemo(() => ({ user: session?.user ?? null, signIn, signOut }), [session, signIn, signOut]);
+  // The live demo has no accounts: everyone browses as a read-only guest with the Coach role's view.
+  const user = IS_DEMO ? DEMO_USER : session?.user ?? null;
+  const value = useMemo(() => ({ user, signIn, signOut }), [user, signIn, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

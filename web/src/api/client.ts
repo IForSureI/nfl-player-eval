@@ -3,6 +3,10 @@ import type {
   CreateUserRequest, DataLoad, PlayerProjections, ProjectionBoard, ProjectionRun, Filters, Leaderboard, LoginResponse, PagedResult, PlayerProfile, PlayerSummary,
   ScoutingConfig, ScoutReport, ScoutReportRequest, UpdateUserRequest, User,
 } from './types';
+import { demoApi } from './demo';
+
+/** The live demo build reads a static snapshot instead of the API. */
+export const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
@@ -55,7 +59,7 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
   return s ? `?${s}` : '';
 };
 
-export const api = {
+const liveApi = {
   login: (username: string, password: string) =>
     request<LoginResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
   me: () => request<User>('/api/auth/me'),
@@ -97,3 +101,5 @@ export const api = {
     request<ProjectionBoard>(`/api/projections${qs(p)}`),
   dataLoads: () => request<DataLoad[]>('/api/meta/data-loads'),
 };
+
+export const api: typeof liveApi = IS_DEMO ? demoApi : liveApi;

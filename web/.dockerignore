@@ -1,2 +1,5 @@
 node_modules
 dist
+dist-demo
+# the live demo snapshot is only for the GitHub Pages build
+demo
