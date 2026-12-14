@@ -177,6 +177,8 @@ public class ProjectionRun
     public string TrainPairs { get; set; } = "";
     public string ValidationPair { get; set; } = "";
     public string? Notes { get; set; }
+    /// <summary>SHA-256 written by the ETL so an unchanged re-run does not create a duplicate run.</summary>
+    public string? Fingerprint { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public bool IsActive { get; set; }
     public List<ProjectionMetric> Metrics { get; set; } = [];

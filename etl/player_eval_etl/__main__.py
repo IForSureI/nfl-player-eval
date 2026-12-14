@@ -104,8 +104,9 @@ def main(argv: list[str] | None = None) -> int:
         checks = []
         if args.command in ("run", "project"):
             results, proj, run = projections.run_projections(weeks, src["players"], settings.seasons)
-            run_id = load_projections.write_run(conn, run, results, proj)
-            print(f"projection run {run_id}: {len(proj)} projections for {run['target_season']}")
+            run_id, created = load_projections.write_run(conn, run, results, proj)
+            state = "written" if created else "unchanged, kept existing run"
+            print(f"projection run {run_id} ({state}): {len(proj)} projections for {run['target_season']}")
             for r in results:
                 verdict = "beats" if r.model_mae < r.baseline_mae else "does NOT beat"
                 print(f"  {r.metric}: model MAE {r.model_mae:.4f} vs last-season baseline {r.baseline_mae:.4f} "

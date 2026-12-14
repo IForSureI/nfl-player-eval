@@ -58,12 +58,13 @@ export function ProjectionsPage() {
 
       <div className="panel">
         <h2>Model runs</h2>
+        <p className="muted projection-intro">Mean absolute error on the validation season: model vs repeating last season.</p>
         <div className="table-wrap">
           <table className="data">
             <thead>
               <tr>
                 <th scope="col">Run</th><th scope="col">Model</th><th scope="col">Target</th><th scope="col">Validated on</th>
-                {Object.values(METRICS).map((m) => <th key={m.label} scope="col">{m.label} MAE (model vs baseline)</th>)}
+                {Object.values(METRICS).map((m) => <th key={m.label} scope="col">{m.label} MAE</th>)}
                 <th scope="col"><span className="sr-only">Status</span></th>
               </tr>
             </thead>

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+
 import pandas as pd
 
 from .db import insert_rows, rows_of
@@ -13,16 +16,31 @@ PROJECTION_COLUMNS = [
 ]
 
 
-def write_run(conn, run: dict, results: list[MetricResult], projections: pd.DataFrame) -> int:
-    """Insert the run, its metrics and projections. The first run ever becomes active."""
+def fingerprint(run: dict, results: list[MetricResult], projections: pd.DataFrame) -> str:
+    """Same data and same model give the same fingerprint."""
+    h = hashlib.sha256()
+    h.update(json.dumps({k: run[k] for k in sorted(run)}, sort_keys=True).encode())
+    h.update(json.dumps([vars(r) for r in results], sort_keys=True, default=lambda v: round(float(v), 10)).encode())
+    h.update(projections.sort_values(["metric", "player_id"]).round(10).to_csv(index=False).encode())
+    return h.hexdigest()
+
+
+def write_run(conn, run: dict, results: list[MetricResult], projections: pd.DataFrame) -> tuple[int, bool]:
+    """Insert the run, its metrics and projections. The first run ever becomes active.
+    Returns (run id, created). If an identical run already exists it is reused, not duplicated."""
     cur = conn.cursor()
+    fp = fingerprint(run, results, projections)
+    cur.execute("SELECT projection_run_id FROM dbo.projection_run WHERE fingerprint = %s", (fp,))
+    existing = cur.fetchone()
+    if existing:
+        return int(existing[0]), False
     try:
         cur.execute(
-            """INSERT INTO dbo.projection_run (model_name, target_season, train_pairs, validation_pair, notes, is_active)
+            """INSERT INTO dbo.projection_run (model_name, target_season, train_pairs, validation_pair, notes, fingerprint, is_active)
                OUTPUT INSERTED.projection_run_id
-               VALUES (%s, %s, %s, %s, %s,
+               VALUES (%s, %s, %s, %s, %s, %s,
                        CASE WHEN EXISTS (SELECT 1 FROM dbo.projection_run WHERE is_active = 1) THEN 0 ELSE 1 END)""",
-            (run["model_name"], run["target_season"], run["train_pairs"], run["validation_pair"], run["notes"]),
+            (run["model_name"], run["target_season"], run["train_pairs"], run["validation_pair"], run["notes"], fp),
         )
         run_id = int(cur.fetchone()[0])
         insert_rows(
@@ -35,7 +53,7 @@ def write_run(conn, run: dict, results: list[MetricResult], projections: pd.Data
         frame = projections.assign(projection_run_id=run_id)[PROJECTION_COLUMNS]
         insert_rows(cur, "dbo.player_projection", PROJECTION_COLUMNS, rows_of(frame))
         conn.commit()
-        return run_id
+        return run_id, True
     except Exception:
         conn.rollback()
         raise

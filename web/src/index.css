@@ -237,3 +237,5 @@ td.neg { color: var(--neg); }
 .action-move { color: var(--accent); }
 .action-remove { color: var(--neg); }
 @media (max-width: 960px) { .pref-layout { grid-template-columns: 1fr; } .entry { grid-template-columns: 30px 14px minmax(0, 1fr) auto; } .entry-apy, .entry-grades { display: none; } }
+.projection-table tbody th[scope="row"] { font-size: 0.9rem; text-transform: none; letter-spacing: normal; color: var(--text); background: transparent; position: static; border-bottom: 1px solid var(--line-soft); }
+table.data th.num { text-align: right; }

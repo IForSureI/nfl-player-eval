@@ -90,3 +90,15 @@ def test_projections_need_three_seasons():
     weeks, players = synthetic(seasons=(2024, 2025))
     with pytest.raises(ValueError):
         pj.run_projections(weeks, players, [2024, 2025])
+
+
+def test_fingerprint_is_stable_and_changes_with_the_data():
+    from player_eval_etl.load_projections import fingerprint
+
+    weeks, players = synthetic()
+    results, proj, run = pj.run_projections(weeks, players, [2023, 2024, 2025])
+    again = pj.run_projections(weeks, players, [2023, 2024, 2025])
+    assert fingerprint(run, results, proj) == fingerprint(again[2], again[0], again[1])
+    changed = proj.copy()
+    changed.loc[0, "projected"] += 0.01
+    assert fingerprint(run, results, proj) != fingerprint(run, results, changed)

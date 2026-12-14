@@ -104,6 +104,7 @@ public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) 
             e.ToTable("projection_run");
             e.HasKey(x => x.ProjectionRunId);
             e.HasIndex(x => x.IsActive).IsUnique().HasFilter("is_active = 1");
+            e.Property(x => x.Fingerprint).HasMaxLength(64).IsUnicode(false).IsFixedLength();
             e.HasMany(x => x.Metrics).WithOne().HasForeignKey(x => x.ProjectionRunId).OnDelete(DeleteBehavior.Cascade);
         });
 

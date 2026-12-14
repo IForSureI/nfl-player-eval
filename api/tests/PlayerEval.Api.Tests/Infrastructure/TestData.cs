@@ -79,7 +79,7 @@ public static class TestData
         db.ProjectionRuns.AddRange(
             new ProjectionRun
             {
-                ModelName = "ridge-v1", TargetSeason = 2026, TrainPairs = "2023->2024", ValidationPair = "2024->2025",
+                ModelName = "ridge-v1", Fingerprint = new string('a', 64), TargetSeason = 2026, TrainPairs = "2023->2024", ValidationPair = "2024->2025",
                 CreatedAtUtc = new DateTime(2026, 12, 1), IsActive = true,
                 Metrics =
                 [
@@ -90,7 +90,7 @@ public static class TestData
             },
             new ProjectionRun
             {
-                ModelName = "ridge-v0", TargetSeason = 2026, TrainPairs = "2023->2024", ValidationPair = "2024->2025",
+                ModelName = "ridge-v0", Fingerprint = new string('b', 64), TargetSeason = 2026, TrainPairs = "2023->2024", ValidationPair = "2024->2025",
                 CreatedAtUtc = new DateTime(2026, 11, 1), IsActive = false,
                 Metrics = [new ProjectionMetric { Metric = "target_share", NTrain = 300, NValidation = 290, ModelMae = 0.031, BaselineMae = 0.030, BandLow = -0.06, BandHigh = 0.05, BandCoverage = 0.8 }],
             });
