@@ -1,0 +1,188 @@
+// Shapes returned by the PlayerEval API (camelCase JSON from ASP.NET Core).
+
+export interface PagedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface PlayerSummary {
+  playerId: string;
+  displayName: string;
+  position: string | null;
+  positionGroup: string | null;
+  team: string | null;
+  college: string | null;
+  age: number | null;
+  status: string | null;
+  lastSeason: number | null;
+}
+
+export interface Contract {
+  team: string;
+  yearSigned: number;
+  years: number | null;
+  valueMusd: number | null;
+  apyMusd: number | null;
+  guaranteedMusd: number | null;
+  apyCapPct: number | null;
+  isActive: boolean;
+}
+
+export interface SeasonLine {
+  season: number;
+  team: string | null;
+  games: number;
+  offenseSnaps: number;
+  offenseSnapShare: number | null;
+  attempts: number;
+  completions: number;
+  passingYards: number;
+  passingTds: number;
+  interceptions: number;
+  sacksSuffered: number;
+  passingEpa: number | null;
+  epaPerDropback: number | null;
+  carries: number;
+  rushingYards: number;
+  rushingTds: number;
+  rushingEpa: number | null;
+  epaPerCarry: number | null;
+  targets: number;
+  receptions: number;
+  receivingYards: number;
+  receivingTds: number;
+  targetShare: number | null;
+  receivingEpa: number | null;
+  epaPerTarget: number | null;
+  adot: number | null;
+  defenseSnaps: number;
+  tackles: number;
+  sacks: number;
+  defInterceptions: number;
+  passesDefended: number;
+}
+
+export interface WeekPoint {
+  week: number;
+  opponent: string | null;
+  offenseSnaps: number | null;
+  offenseSnapShare: number | null;
+  targets: number;
+  carries: number;
+  attempts: number;
+  totalEpa: number | null;
+}
+
+export interface ScoutReportSummary {
+  scoutReportId: number;
+  author: string;
+  reportDate: string;
+  overallGrade: number;
+  projection: string;
+}
+
+export interface PlayerProfile {
+  playerId: string;
+  displayName: string;
+  position: string | null;
+  positionGroup: string | null;
+  scoutingGroup: string;
+  team: string | null;
+  status: string | null;
+  birthDate: string | null;
+  age: number | null;
+  heightIn: number | null;
+  weightLb: number | null;
+  college: string | null;
+  rookieSeason: number | null;
+  yearsOfExperience: number | null;
+  draft: { year: number | null; round: number | null; pick: number | null; team: string | null };
+  headshotUrl: string | null;
+  seasons: SeasonLine[];
+  weeklySeason: number | null;
+  weekly: WeekPoint[];
+  currentContract: Contract | null;
+  contractHistory: Contract[];
+  scoutReports: ScoutReportSummary[];
+}
+
+export interface LeaderboardRow {
+  rank: number;
+  playerId: string;
+  displayName: string;
+  team: string | null;
+  games: number;
+  offenseSnaps: number;
+  offenseSnapShare: number | null;
+  volume: number;
+  epaPerPlay: number | null;
+  totalEpa: number | null;
+  extra: Record<string, number | null>;
+  latestScoutGrade: number | null;
+}
+
+export interface Leaderboard {
+  position: string;
+  season: number;
+  sort: string;
+  volumeLabel: string;
+  minVolume: number;
+  extraColumns: string[];
+  rows: LeaderboardRow[];
+}
+
+export interface TraitGrade {
+  trait: string;
+  grade: number;
+}
+
+export interface ScoutReport {
+  scoutReportId: number;
+  playerId: string;
+  playerName: string;
+  author: string;
+  reportDate: string;
+  positionGroup: string;
+  overallGrade: number;
+  projection: string;
+  summary: string | null;
+  traits: TraitGrade[];
+  createdAtUtc: string;
+  updatedAtUtc: string;
+}
+
+export interface ScoutReportRequest {
+  playerId: string;
+  author: string;
+  reportDate: string;
+  overallGrade: number;
+  projection: string;
+  summary: string;
+  traits: TraitGrade[];
+}
+
+export interface ScoutingConfig {
+  minGrade: number;
+  maxGrade: number;
+  step: number;
+  projections: string[];
+  traitsByGroup: Record<string, string[]>;
+}
+
+export interface Filters {
+  teams: string[];
+  positionGroups: string[];
+  seasons: number[];
+}
+
+export interface DataLoad {
+  sourceName: string;
+  sourceUrl: string;
+  pulledAtUtc: string;
+  rowsRead: number;
+  rowsLoaded: number;
+  rowsRejected: number;
+  notes: string | null;
+}

@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { fmtDraft, fmtEpa, fmtHeight, fmtMoney, fmtPct, gradeBand } from './format';
+
+describe('format helpers', () => {
+  it('formats height in feet and inches', () => {
+    expect(fmtHeight(70)).toBe(`5'10"`);
+    expect(fmtHeight(null)).toBe('–');
+  });
+
+  it('keeps the sign on EPA', () => {
+    expect(fmtEpa(0.1234, 3)).toBe('+0.123');
+    expect(fmtEpa(-1.5, 1)).toBe('-1.5');
+    expect(fmtEpa(null)).toBe('–');
+  });
+
+  it('formats money stored in millions and percentages stored as fractions', () => {
+    expect(fmtMoney(22)).toBe('$22M');
+    expect(fmtMoney(19.348)).toBe('$19.35M');
+    expect(fmtPct(0.0731, 1)).toBe('7.3%');
+  });
+
+  it('describes draft position or undrafted', () => {
+    expect(fmtDraft({ year: 2020, round: 2, pick: 41, team: 'IND' })).toBe('2020 R2 #41 (IND)');
+    expect(fmtDraft({ year: null, round: null, pick: null, team: null })).toBe('Undrafted');
+  });
+
+  it('bands the 20-80 scale', () => {
+    expect([80, 70, 65, 50, 45, 30].map(gradeBand)).toEqual(['elite', 'elite', 'plus', 'avg', 'below', 'poor']);
+  });
+});
