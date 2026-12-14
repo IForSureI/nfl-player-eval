@@ -197,6 +197,10 @@ td.rank { font-size: 1.25rem; font-weight: 800; color: var(--ink); width: 3ch; }
 
 /* ---------- player file ---------- */
 .file-head { margin-bottom: 32px; }
+.file-id { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+.file-id > div { min-width: 0; }
+.headshot { width: 140px; height: 140px; flex: none; object-fit: cover; object-position: top; background: var(--tab); border: 2px solid var(--ink); margin-bottom: 22px; }
+@media (max-width: 640px) { .headshot { width: 84px; height: 84px; margin-bottom: 18px; } }
 .file-no { font-size: 0.9rem; color: var(--muted); margin-bottom: 10px; }
 .file-head h1 { margin-bottom: 8px; }
 .file-sub { font-size: 1.2rem; color: var(--ink-soft); margin-bottom: 22px; }

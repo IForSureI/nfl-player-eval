@@ -7,7 +7,7 @@ Usage (with the stack running and a seeded user in .env):
     python tools/export_demo_data.py --out web/public/demo-data
 
 Everything comes from the API's own responses, so the demo shows the same numbers as the app.
-Headshot URLs are dropped: the public demo shows no player photos.
+Player photos stay links to nflverse's headshot URLs. No image is copied into the snapshot.
 """
 from __future__ import annotations
 
@@ -84,7 +84,6 @@ def main() -> None:
     for p in index:
         pid = p["playerId"]
         profile = api.get(f"/api/players/{pid}")
-        profile["headshotUrl"] = None
         reports = api.get(f"/api/players/{pid}/scout-reports") if profile["scoutReports"] else []
         write(out / "players" / f"{pid}.json", {
             "profile": profile,

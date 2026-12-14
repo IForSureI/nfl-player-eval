@@ -27,7 +27,7 @@ This is an independent project. It is not affiliated with, endorsed by or connec
 
 ## What's new
 
-The latest version adds the live demo and a new design. Each page is laid out like a sheet in an evaluation folder, and a player's file leads with the 2026 projection. The app no longer shows player photos.
+The latest version adds the live demo and a new design. Each page is laid out like a sheet in an evaluation folder, and a player's file leads with the 2026 projection.
 
 The version before it added three things.
 

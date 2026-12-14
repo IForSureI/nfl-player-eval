@@ -28,6 +28,7 @@ function PlayerView({ playerId }: { playerId: string }) {
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [photoFailed, setPhotoFailed] = useState(false);
 
   const loadReports = useCallback(() => api.scoutReports(playerId).then(setReports), [playerId]);
 
@@ -58,12 +59,20 @@ function PlayerView({ playerId }: { playerId: string }) {
   return (
     <article aria-labelledby="player-name">
       <header className="file-head">
-        <p className="file-no">Player file {profile.playerId}</p>
-        <h1 id="player-name">{profile.displayName}</h1>
-        <p className="file-sub">
-          {role ?? 'Player'}{club ? `, ${club}` : ', no current team'}{profile.age != null ? `. Age ${profile.age}` : ''}
-          {profile.status && profile.status !== 'ACT' ? ` (${statusName(profile.status)})` : ''}.
-        </p>
+        <div className="file-id">
+          <div>
+            <p className="file-no">Player file {profile.playerId}</p>
+            <h1 id="player-name">{profile.displayName}</h1>
+            <p className="file-sub">
+              {role ?? 'Player'}{club ? `, ${club}` : ', no current team'}{profile.age != null ? `. Age ${profile.age}` : ''}
+              {profile.status && profile.status !== 'ACT' ? ` (${statusName(profile.status)})` : ''}.
+            </p>
+          </div>
+          {profile.headshotUrl && !photoFailed && (
+            <img src={profile.headshotUrl} alt={`${profile.displayName} headshot`} className="headshot"
+              width={140} height={140} loading="lazy" onError={() => setPhotoFailed(true)} />
+          )}
+        </div>
         <dl className="spec">
           <div><dt>Height</dt><dd>{fmtHeight(profile.heightIn)}</dd></div>
           <div><dt>Weight</dt><dd>{profile.weightLb != null ? `${profile.weightLb} lb` : '–'}</dd></div>
