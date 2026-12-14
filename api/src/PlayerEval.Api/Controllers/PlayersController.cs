@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PlayerEval.Core.Auth;
 using PlayerEval.Core.Abstractions;
 using PlayerEval.Core.Dtos;
 
@@ -8,6 +10,7 @@ namespace PlayerEval.Api.Controllers;
 [ApiController]
 [Route("api/players")]
 [Produces("application/json")]
+[Authorize(Policy = Policies.Read)]
 public class PlayersController(IPlayerQueries players, IScoutReportService reports) : ControllerBase
 {
     /// <summary>Search players by name, position (group or exact position) and current team.</summary>

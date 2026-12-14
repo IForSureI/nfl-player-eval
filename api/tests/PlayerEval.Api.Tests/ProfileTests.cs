@@ -6,7 +6,7 @@ namespace PlayerEval.Api.Tests;
 
 public class ProfileTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.CreateClientAs("analyst");
 
     private async Task<PlayerProfileDto> Profile(string id) =>
         await (await _client.GetAsync($"/api/players/{id}")).ReadAs<PlayerProfileDto>();

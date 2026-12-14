@@ -45,6 +45,12 @@ services:
     environment:
       ConnectionStrings__PlayerEval: "Server=mssql,1433;Database=PlayerEval;User Id=player_eval_app;Password=${APP_DB_PASSWORD};Encrypt=True;TrustServerCertificate=True"
       Cors__AllowedOrigins__0: http://localhost:8080
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+      # Demo users are created only for the passwords you set in .env. Leave one blank to skip that user.
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_SCOUT_PASSWORD: ${SEED_SCOUT_PASSWORD:-}
+      SEED_ANALYST_PASSWORD: ${SEED_ANALYST_PASSWORD:-}
+      SEED_COACH_PASSWORD: ${SEED_COACH_PASSWORD:-}
     ports:
       - "5080:8080"
     depends_on:

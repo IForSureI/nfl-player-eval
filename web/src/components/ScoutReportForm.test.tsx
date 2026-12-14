@@ -12,18 +12,23 @@ const config: ScoutingConfig = {
 };
 
 const saved = (body: ScoutReportRequest): ScoutReport => ({
-  ...body, scoutReportId: 1, playerName: 'Test', positionGroup: 'WR', summary: body.summary,
+  ...body, scoutReportId: 1, authorUserId: 7, playerName: 'Test', positionGroup: 'WR', summary: body.summary,
   createdAtUtc: '', updatedAtUtc: '',
 });
 
 function setup(save = vi.fn(async (b: ScoutReportRequest, _id?: number) => saved(b))) {
   const onSaved = vi.fn();
-  render(<ScoutReportForm playerId="00-0000001" playerName="Avery Flanker" scoutingGroup="WR"
+  render(<ScoutReportForm authorName="Test Scout" playerId="00-0000001" playerName="Avery Flanker" scoutingGroup="WR"
     config={config} onSaved={onSaved} save={save} />);
   return { save, onSaved, user: userEvent.setup() };
 }
 
 describe('ScoutReportForm', () => {
+  it('shows the signed-in user as the author', () => {
+    setup();
+    expect(screen.getByText('Test Scout')).toBeInTheDocument();
+  });
+
   it('shows only the traits for the player position group and the 20-80 grade options', () => {
     setup();
     expect(screen.getByLabelText('Route Running')).toBeInTheDocument();
@@ -39,16 +44,15 @@ describe('ScoutReportForm', () => {
     const { save, user } = setup();
     await user.click(screen.getByRole('button', { name: /save report/i }));
     expect(save).not.toHaveBeenCalled();
-    expect(screen.getByText('Author is required.')).toBeInTheDocument();
+    expect(screen.getByText('Pick an overall grade.')).toBeInTheDocument();
     expect(screen.getByText('Grade at least one trait.')).toBeInTheDocument();
-    expect(screen.getByLabelText(/author/i)).toHaveAttribute('aria-invalid', 'true');
-    await user.type(screen.getByLabelText(/author/i), 'S');
-    expect(screen.queryByText('Author is required.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/overall grade/i)).toHaveAttribute('aria-invalid', 'true');
+    await user.selectOptions(screen.getByLabelText(/overall grade/i), '55');
+    expect(screen.queryByText('Pick an overall grade.')).not.toBeInTheDocument();
   });
 
   it('sends a clean payload with only graded traits', async () => {
     const { save, onSaved, user } = setup();
-    await user.type(screen.getByLabelText(/author/i), '  Area Scout ');
     await user.selectOptions(screen.getByLabelText(/overall grade/i), '60');
     await user.selectOptions(screen.getByLabelText(/projection/i), 'Starter');
     await user.selectOptions(screen.getByLabelText('Hands'), '65');
@@ -59,7 +63,7 @@ describe('ScoutReportForm', () => {
     const [body, id] = save.mock.calls[0];
     expect(id).toBeUndefined();
     expect(body).toMatchObject({
-      playerId: '00-0000001', author: 'Area Scout', overallGrade: 60, projection: 'Starter',
+      playerId: '00-0000001', author: 'Test Scout', overallGrade: 60, projection: 'Starter',
       summary: 'Strong hands.', traits: [{ trait: 'Hands', grade: 65 }],
     });
     expect(onSaved).toHaveBeenCalledOnce();
@@ -70,7 +74,6 @@ describe('ScoutReportForm', () => {
       throw new ApiError(400, 'One or more validation errors occurred.', { reportDate: ['Report date cannot be in the future.'] });
     });
     const { user } = setup(save);
-    await user.type(screen.getByLabelText(/author/i), 'Scout');
     await user.selectOptions(screen.getByLabelText(/overall grade/i), '50');
     await user.selectOptions(screen.getByLabelText(/projection/i), 'Rotational');
     await user.selectOptions(screen.getByLabelText('Release'), '50');

@@ -167,3 +167,22 @@ td.neg { color: var(--neg); }
   .form-grid { grid-template-columns: 1fr 1fr; }
   main { padding: 16px; }
 }
+
+/* sign-in and roles */
+.whoami { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 0.88rem; color: #dfe5ee; }
+.role-badge { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 3px; background: #2b3a55; color: #fff; }
+.role-admin { background: #7a2e26; }
+.role-scout { background: #1b64be; }
+.role-analyst { background: #3d5a2e; }
+.role-coach { background: #4b4f58; }
+.btn-link { background: none; border: 0; color: #c9d1de; padding: 4px 6px; min-height: 0; text-decoration: underline; }
+.btn-link:hover { color: #fff; }
+.login-shell { min-height: 100vh; display: grid; place-items: center; background: var(--ink); padding: 24px; }
+.login-card { width: min(380px, 100%); background: var(--surface); border-radius: 8px; padding: 28px; display: grid; gap: 14px; border-top: 4px solid var(--accent); }
+.login-card p { margin: 0; }
+.login-brand { color: var(--ink); }
+.login-brand .brand-mark { background: var(--ink); color: #fff; }
+.author-field { display: flex; flex-direction: column; gap: 4px; }
+.label-text { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.author-name { min-height: 36px; display: flex; align-items: center; font-weight: 600; }
+.user-form { margin-top: 20px; }

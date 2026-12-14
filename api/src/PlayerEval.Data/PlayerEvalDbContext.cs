@@ -17,6 +17,7 @@ public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) 
     public DbSet<ScoutReport> ScoutReports => Set<ScoutReport>();
     public DbSet<ScoutReportTrait> ScoutReportTraits => Set<ScoutReportTrait>();
     public DbSet<DataLoad> DataLoads => Set<DataLoad>();
+    public DbSet<AppUser> Users => Set<AppUser>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -70,6 +71,7 @@ public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) 
             e.Property(x => x.Projection).HasMaxLength(20).IsUnicode(false);
             e.Property(x => x.Summary).HasMaxLength(4000);
             e.HasMany(x => x.Traits).WithOne().HasForeignKey(x => x.ScoutReportId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.AuthorUserId).OnDelete(DeleteBehavior.NoAction);
         });
 
         b.Entity<ScoutReportTrait>(e =>
@@ -77,6 +79,17 @@ public class PlayerEvalDbContext(DbContextOptions<PlayerEvalDbContext> options) 
             e.ToTable("scout_report_trait");
             e.HasKey(x => new { x.ScoutReportId, x.Trait });
             e.Property(x => x.Trait).HasMaxLength(40).IsUnicode(false);
+        });
+
+        b.Entity<AppUser>(e =>
+        {
+            e.ToTable("app_user");
+            e.HasKey(x => x.UserId);
+            e.HasIndex(x => x.Username).IsUnique();
+            e.Property(x => x.Username).HasMaxLength(50).IsUnicode(false);
+            e.Property(x => x.DisplayName).HasMaxLength(100);
+            e.Property(x => x.PasswordHash).HasMaxLength(400).IsUnicode(false);
+            e.Property(x => x.Role).HasMaxLength(10).IsUnicode(false);
         });
 
         b.Entity<DataLoad>(e =>

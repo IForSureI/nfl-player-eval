@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Identity;
+using PlayerEval.Core.Auth;
 using PlayerEval.Core.Entities;
 using PlayerEval.Data;
 
@@ -16,8 +18,27 @@ public static class TestData
     public const string Passer = "00-0000005";    // QB
     public const string Underscore = "00-0000006"; // name contains a LIKE wildcard character
 
-    public static void Seed(PlayerEvalDbContext db)
+    /// <summary>Fictional test accounts. The password is a test fixture, not a deployment secret.</summary>
+    public const string Password = "correct-horse-battery-staple";
+    public static readonly (string Username, string DisplayName, string Role, bool Active)[] Users =
+    [
+        ("admin", "Test Admin", Roles.Admin, true),
+        ("scout", "Test Scout", Roles.Scout, true),
+        ("scout2", "Second Scout", Roles.Scout, true),
+        ("analyst", "Test Analyst", Roles.Analyst, true),
+        ("coach", "Test Coach", Roles.Coach, true),
+        ("retired", "Retired Scout", Roles.Scout, false),
+    ];
+
+    public static void Seed(PlayerEvalDbContext db, IPasswordHasher<AppUser> hasher)
     {
+        foreach (var (username, name, role, active) in Users)
+        {
+            var user = new AppUser { Username = username, DisplayName = name, Role = role, IsActive = active, CreatedAtUtc = new DateTime(2026, 1, 1) };
+            user.PasswordHash = hasher.HashPassword(user, Password);
+            db.Users.Add(user);
+        }
+
         db.Players.AddRange(
             P(ReceiverA, "Avery Flanker", "WR", "IND", new DateOnly(2000, 6, 1)),
             P(ReceiverB, "Blake Slot", "WR", "HOU", new DateOnly(1998, 12, 14)),

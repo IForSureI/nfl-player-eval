@@ -11,6 +11,18 @@ from .db import connect
 GO_SPLIT = re.compile(r"^\s*GO\s*$", re.IGNORECASE | re.MULTILINE)
 NAME_RULE = re.compile(r"^V(\d{3})__[a-z0-9_]+\.sql$")
 
+# Permission lists are fixed strings from this file, never user input.
+APP_WRITE_GRANTS = [
+    ("scout_report", "INSERT, UPDATE, DELETE"),
+    ("scout_report_trait", "INSERT, UPDATE, DELETE"),
+    ("app_user", "INSERT, UPDATE"),
+    ("projection_run", "UPDATE"),
+    ("board", "INSERT, UPDATE, DELETE"),
+    ("board_tier", "INSERT, UPDATE, DELETE"),
+    ("board_entry", "INSERT, UPDATE, DELETE"),
+    ("board_entry_history", "INSERT"),
+]
+
 
 def migration_files(directory: Path = MIGRATIONS_DIR) -> list[Path]:
     files = sorted(p for p in directory.glob("*.sql") if NAME_RULE.match(p.name))
@@ -67,7 +79,7 @@ def apply_migrations(settings: Settings) -> list[str]:
 
 
 def ensure_app_login(settings: Settings) -> None:
-    """Create a least-privilege SQL login for the API: read everything, write only scout reports."""
+    """Create a least-privilege SQL login for the API: read everything, write only the tables users edit."""
     if not settings.app_password:
         print("APP_DB_PASSWORD not set, skipping app login")
         return
@@ -91,10 +103,20 @@ def ensure_app_login(settings: Settings) -> None:
                    SET @sql = N'CREATE USER ' + QUOTENAME(@login) + N' FOR LOGIN ' + QUOTENAME(@login);
                    EXEC sp_executesql @sql;
                END
-               SET @sql = N'GRANT SELECT ON SCHEMA::dbo TO ' + QUOTENAME(@login) + N';'
-                        + N'GRANT INSERT, UPDATE, DELETE ON dbo.scout_report TO ' + QUOTENAME(@login) + N';'
-                        + N'GRANT INSERT, UPDATE, DELETE ON dbo.scout_report_trait TO ' + QUOTENAME(@login) + N';';
+               SET @sql = N'GRANT SELECT ON SCHEMA::dbo TO ' + QUOTENAME(@login) + N';';
                EXEC sp_executesql @sql;""",
             (settings.app_login,),
         )
-    print(f"app login {settings.app_login} ready (SELECT on dbo, write on scout tables only)")
+        # Tables the API may write. Everything else (players, stats, contracts, projections) is ETL-only.
+        for table, perms in APP_WRITE_GRANTS:
+            cur.execute(
+                """DECLARE @login SYSNAME = %s, @table SYSNAME = %s, @perms NVARCHAR(100) = %s, @sql NVARCHAR(MAX);
+                   IF OBJECT_ID(N'dbo.' + @table) IS NOT NULL
+                   BEGIN
+                       SET @sql = N'GRANT ' + @perms + N' ON dbo.' + QUOTENAME(@table) + N' TO ' + QUOTENAME(@login);
+                       EXEC sp_executesql @sql;
+                   END""",
+                (settings.app_login, table, perms),
+            )
+    print(f"app login {settings.app_login} ready (SELECT on dbo, writes limited to {len(APP_WRITE_GRANTS)} tables)")
+

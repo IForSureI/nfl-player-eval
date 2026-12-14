@@ -7,7 +7,7 @@ namespace PlayerEval.Api.Tests;
 
 public class ScoutReportTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.CreateClientAs("scout");
 
     private static ScoutReportRequest Valid(string playerId = TestData.ReceiverA) => new()
     {
@@ -34,7 +34,7 @@ public class ScoutReportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var report = await response.ReadAs<ScoutReportDto>();
         Assert.EndsWith($"/api/scout-reports/{report.ScoutReportId}", response.Headers.Location!.ToString());
-        Assert.Equal("Area Scout", report.Author);
+        Assert.Equal("Test Scout", report.Author); // always the signed-in user, never the request body
         Assert.Equal("WR", report.PositionGroup);
         Assert.Equal("Avery Flanker", report.PlayerName);
         // Traits come back in catalog order, not request order.
@@ -85,8 +85,6 @@ public class ScoutReportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "overallGrade", r => r.OverallGrade = 85 },
         { "overallGrade", r => r.OverallGrade = 15 },
         { "overallGrade", r => r.OverallGrade = null },
-        { "author", r => r.Author = "   " },
-        { "author", r => r.Author = new string('a', 101) },
         { "reportDate", r => r.ReportDate = new DateOnly(2026, 12, 14) },
         { "reportDate", r => r.ReportDate = null },
         { "projection", r => r.Projection = "Hall of Fame" },

@@ -143,6 +143,7 @@ export interface ScoutReport {
   playerId: string;
   playerName: string;
   author: string;
+  authorUserId: number | null;
   reportDate: string;
   positionGroup: string;
   overallGrade: number;
@@ -185,4 +186,36 @@ export interface DataLoad {
   rowsLoaded: number;
   rowsRejected: number;
   notes: string | null;
+}
+
+export type Role = 'Scout' | 'Analyst' | 'Coach' | 'Admin';
+
+export interface User {
+  userId: number;
+  username: string;
+  displayName: string;
+  role: Role;
+  isActive: boolean;
+  createdAtUtc: string;
+  lastLoginUtc: string | null;
+}
+
+export interface LoginResponse {
+  token: string;
+  expiresAtUtc: string;
+  user: User;
+}
+
+export interface CreateUserRequest {
+  username: string;
+  displayName: string;
+  role: Role;
+  password: string;
+}
+
+export interface UpdateUserRequest {
+  displayName?: string;
+  role?: Role;
+  isActive?: boolean;
+  password?: string;
 }

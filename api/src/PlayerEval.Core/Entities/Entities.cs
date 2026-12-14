@@ -127,6 +127,7 @@ public class ScoutReport
     public string PlayerId { get; set; } = "";
     public Player? Player { get; set; }
     public string Author { get; set; } = "";
+    public int? AuthorUserId { get; set; }
     public DateOnly ReportDate { get; set; }
     public string PositionGroup { get; set; } = "";
     public byte OverallGrade { get; set; }
@@ -154,4 +155,16 @@ public class DataLoad
     public int RowsLoaded { get; set; }
     public int RowsRejected { get; set; }
     public string? Notes { get; set; }
+}
+
+public class AppUser
+{
+    public int UserId { get; set; }
+    public string Username { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public string Role { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? LastLoginUtc { get; set; }
 }

@@ -1,9 +1,17 @@
 import type {
-  DataLoad, Filters, Leaderboard, PagedResult, PlayerProfile, PlayerSummary,
-  ScoutingConfig, ScoutReport, ScoutReportRequest,
+  CreateUserRequest, DataLoad, Filters, Leaderboard, LoginResponse, PagedResult, PlayerProfile, PlayerSummary,
+  ScoutingConfig, ScoutReport, ScoutReportRequest, UpdateUserRequest, User,
 } from './types';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
+
+// The auth layer registers how to read the current token and what to do when the API says 401.
+let tokenSource: () => string | null = () => null;
+let onUnauthorized: () => void = () => {};
+export function configureAuth(getToken: () => string | null, unauthorized: () => void) {
+  tokenSource = getToken;
+  onUnauthorized = unauthorized;
+}
 
 /** Error carrying the API's ValidationProblemDetails field errors, when present. */
 export class ApiError extends Error {
@@ -18,14 +26,23 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = tokenSource();
   const res = await fetch(`${BASE}${path}`, {
     ...init,
-    headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: {
+      Accept: 'application/json',
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
   });
+  if (res.status === 401 && token) onUnauthorized();
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError(res.status, body?.title ?? `Request failed (${res.status})`, body?.errors ?? {});
+    const message = res.status === 403
+      ? 'Your role does not allow this action.'
+      : body?.detail ?? body?.title ?? `Request failed (${res.status})`;
+    throw new ApiError(res.status, message, body?.errors ?? {});
   }
   return body as T;
 }
@@ -38,6 +55,13 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
 };
 
 export const api = {
+  login: (username: string, password: string) =>
+    request<LoginResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  me: () => request<User>('/api/auth/me'),
+  users: () => request<User[]>('/api/users'),
+  createUser: (body: CreateUserRequest) => request<User>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
+  updateUser: (id: number, body: UpdateUserRequest) =>
+    request<User>(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   searchPlayers: (p: { q?: string; position?: string; team?: string; page?: number; pageSize?: number }) =>
     request<PagedResult<PlayerSummary>>(`/api/players${qs(p)}`),
   player: (id: string) => request<PlayerProfile>(`/api/players/${encodeURIComponent(id)}`),

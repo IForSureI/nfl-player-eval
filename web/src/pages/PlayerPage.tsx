@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import type { PlayerProfile, ScoutingConfig, ScoutReport } from '../api/types';
+import { useAuth } from '../auth/AuthContext';
+import { can, canChangeReport } from '../auth/permissions';
 import { GradeChip } from '../components/GradeChip';
 import { ScoutReportForm } from '../components/ScoutReportForm';
 import { SeasonTable } from '../components/SeasonTable';
@@ -17,6 +19,7 @@ export function PlayerPage() {
 }
 
 function PlayerView({ playerId }: { playerId: string }) {
+  const { user } = useAuth();
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [reports, setReports] = useState<ScoutReport[]>([]);
   const [config, setConfig] = useState<ScoutingConfig | null>(null);
@@ -89,13 +92,14 @@ function PlayerView({ playerId }: { playerId: string }) {
       <section aria-labelledby="scout-title" className="panel">
         <div className="section-head">
           <h2 id="scout-title">Scout reports</h2>
-          {!editing && config && (
+          {!editing && config && can(user, 'writeScoutReports') && (
             <button className="btn-primary" onClick={() => { setNotice(null); setEditing({ mode: 'new' }); }}>New report</button>
           )}
         </div>
         {notice && <p className="notice" role="status">{notice}</p>}
         {editing && config && (
           <ScoutReportForm
+            authorName={editing.mode === 'edit' ? editing.report.author : user?.displayName ?? ''}
             playerId={profile.playerId}
             playerName={profile.displayName}
             scoutingGroup={profile.scoutingGroup}
@@ -119,10 +123,12 @@ function PlayerView({ playerId }: { playerId: string }) {
                   <strong>{r.projection}</strong>
                   <span className="muted"> · {r.author} · {r.reportDate}</span>
                 </div>
-                <div className="report-actions">
-                  <button className="btn-ghost" onClick={() => { setNotice(null); setEditing({ mode: 'edit', report: r }); }}>Edit</button>
-                  <button className="btn-ghost danger" onClick={() => onDelete(r)}>Delete</button>
-                </div>
+                {canChangeReport(user, r) && (
+                  <div className="report-actions">
+                    <button className="btn-ghost" onClick={() => { setNotice(null); setEditing({ mode: 'edit', report: r }); }}>Edit</button>
+                    <button className="btn-ghost danger" onClick={() => onDelete(r)}>Delete</button>
+                  </div>
+                )}
               </div>
               <ul className="trait-list" aria-label="Trait grades">
                 {r.traits.map((t) => (

@@ -49,11 +49,14 @@ public record LeaderboardDto(
 public record TraitGradeDto(string Trait, int Grade);
 
 public record ScoutReportDto(
-    int ScoutReportId, string PlayerId, string PlayerName, string Author, DateOnly ReportDate,
+    int ScoutReportId, string PlayerId, string PlayerName, string Author, int? AuthorUserId, DateOnly ReportDate,
     string PositionGroup, int OverallGrade, string Projection, string? Summary,
     IReadOnlyList<TraitGradeDto> Traits, DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
 
-/// <summary>Body for creating or updating a scout report. Checked by ScoutReportValidator.</summary>
+/// <summary>
+/// Body for creating or updating a scout report. Checked by ScoutReportValidator.
+/// The author is always the signed-in user. Any author sent by the client is ignored.
+/// </summary>
 public class ScoutReportRequest
 {
     public string? PlayerId { get; set; }

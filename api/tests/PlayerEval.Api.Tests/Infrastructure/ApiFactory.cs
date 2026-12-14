@@ -1,8 +1,13 @@
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PlayerEval.Api.Auth;
+using PlayerEval.Core.Abstractions;
+using PlayerEval.Core.Entities;
 using PlayerEval.Data;
 
 namespace PlayerEval.Api.Tests.Infrastructure;
@@ -13,23 +18,41 @@ public sealed class FixedClock(DateTimeOffset now) : TimeProvider
 }
 
 /// <summary>Hosts the real API in memory against a seeded test database.</summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>
+public class ApiFactory : WebApplicationFactory<Program>
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 13, 15, 0, 0, TimeSpan.Zero);
+    /// <summary>Test-only signing key. Real keys come from the environment.</summary>
+    public const string TestSigningKey = "test-signing-key-for-xunit-only-0123456789abcdef";
     private readonly TestDatabase _database = new();
+
+    protected virtual int LoginAttemptsPerMinute => 1000;
 
     public ApiFactory()
     {
         using var db = CreateDbContext();
-        TestData.Seed(db);
+        TestData.Seed(db, new PasswordHasher<AppUser>());
     }
 
     public PlayerEvalDbContext CreateDbContext() =>
         new(_database.Configure(new DbContextOptionsBuilder<PlayerEvalDbContext>()).Options);
 
+    /// <summary>An HttpClient signed in as one of the seeded users (see TestData.Users).</summary>
+    public HttpClient CreateClientAs(string username)
+    {
+        var client = CreateClient();
+        using var scope = Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<IUserService>();
+        var user = users.ListAsync(CancellationToken.None).GetAwaiter().GetResult().Single(u => u.Username == username);
+        var token = scope.ServiceProvider.GetRequiredService<TokenService>().Issue(user).Token;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("Jwt:SigningKey", TestSigningKey);
+        builder.UseSetting("Auth:LoginAttemptsPerMinute", LoginAttemptsPerMinute.ToString());
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<PlayerEvalDbContext>>();
@@ -44,4 +67,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         base.Dispose(disposing);
         if (disposing) _database.Dispose();
     }
+}
+
+/// <summary>Same API with a low login limit, to test the rate limiter.</summary>
+public sealed class RateLimitedApiFactory : ApiFactory
+{
+    protected override int LoginAttemptsPerMinute => 3;
 }
