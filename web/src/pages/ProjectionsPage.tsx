@@ -5,6 +5,7 @@ import type { ProjectionBoard, ProjectionRun } from '../api/types';
 import { useAuth } from '../auth/useAuth';
 import { can } from '../auth/permissions';
 import { fmtError, fmtMetric } from '../lib/format';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const METRICS: Record<string, { label: string; positions: string[] }> = {
   target_share: { label: 'Target share', positions: ['WR', 'TE', 'RB'] },
@@ -13,12 +14,16 @@ const METRICS: Record<string, { label: string; positions: string[] }> = {
 };
 
 export function ProjectionsPage() {
+  usePageTitle('Projections');
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const metric = params.get('metric') ?? 'target_share';
-  const position = params.get('position') ?? METRICS[metric]?.positions[0] ?? '';
+  // A hand-edited or stale link falls back to the defaults instead of breaking the page.
+  const asked = params.get('metric') ?? '';
+  const metric = asked in METRICS ? asked : 'target_share';
+  const askedPos = params.get('position') ?? '';
+  const position = METRICS[metric].positions.includes(askedPos) ? askedPos : METRICS[metric].positions[0];
   const [runs, setRuns] = useState<ProjectionRun[]>([]);
-  const [board, setBoard] = useState<ProjectionBoard | null>(null);
+  const [board, setBoard] = useState<ProjectionBoard | null | 'loading' | 'error'>('loading');
   const [message, setMessage] = useState<string | null>(null);
 
   const loadRuns = useCallback(() => api.projectionRuns().then(setRuns), []);
@@ -27,7 +32,7 @@ export function ProjectionsPage() {
     let live = true;
     api.projectionBoard({ metric, position, limit: 40 })
       .then((b) => { if (live) setBoard(b); })
-      .catch(() => { if (live) setBoard(null); });
+      .catch((e) => { if (live) setBoard((e as { status?: number })?.status === 404 ? null : 'error'); });
     return () => { live = false; };
   }, [metric, position, runs]);
 
@@ -105,7 +110,9 @@ export function ProjectionsPage() {
             </select>
           </label>
         </form>
-        {board ? (
+        {board === 'loading' ? <p className="muted" role="status">Loading projections…</p>
+          : board === 'error' ? <p className="notice error" role="alert">Could not load projections. Reload to try again.</p>
+          : board ? (
           <div className="table-wrap">
             <table className="data">
               <thead>

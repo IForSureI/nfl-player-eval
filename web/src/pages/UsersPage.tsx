@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api/client';
 import type { Role, User } from '../api/types';
 import { useAuth } from '../auth/useAuth';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const ROLES: Role[] = ['Scout', 'Analyst', 'Coach', 'Admin'];
 const blank = { username: '', displayName: '', role: 'Scout' as Role, password: '' };
 
 export function UsersPage() {
+  usePageTitle('Users');
   const { user: me } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [form, setForm] = useState(blank);

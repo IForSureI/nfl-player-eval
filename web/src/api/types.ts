@@ -334,6 +334,7 @@ export interface Board {
   boardType: BoardType;
   season: number;
   createdBy: string;
+  createdByUserId: number;
   updatedAtUtc: string;
   tiers: BoardTier[];
   entries: BoardEntry[];

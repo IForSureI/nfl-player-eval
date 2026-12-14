@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { loginError } from '../lib/loginError';
 import { RegTarget } from '../components/Layout';
 import { useAuth } from '../auth/useAuth';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function LoginPage() {
+  usePageTitle('Sign in');
   const { user, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -24,9 +26,7 @@ export function LoginPage() {
       await signIn(username, password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 429
-        ? 'Too many attempts. Wait a minute and try again.'
-        : 'Username or password is incorrect.');
+      setError(loginError(err));
     } finally {
       setBusy(false);
     }

@@ -10,7 +10,7 @@ const e = (entryId: number, tierId: number, tierRank: number): BoardEntry => ({
 
 // Tier 10: entries 1, 2, 3. Tier 20: entry 4. Tier 30: empty.
 const board: Board = {
-  boardId: 1, name: 'B', boardType: 'draft', season: 2027, createdBy: 'x', updatedAtUtc: '',
+  boardId: 1, name: 'B', boardType: 'draft', season: 2027, createdBy: 'x', createdByUserId: 1, updatedAtUtc: '',
   tiers: [{ tierId: 20, name: 'Tier 2', sortOrder: 2 }, { tierId: 10, name: 'Tier 1', sortOrder: 1 }, { tierId: 30, name: 'Tier 3', sortOrder: 3 }],
   entries: [e(1, 10, 1), e(2, 10, 2), e(3, 10, 3), e(4, 20, 1)],
 };

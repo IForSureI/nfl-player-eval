@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { Filters, PagedResult, PlayerSummary } from '../api/types';
 import { positionName, teamName } from '../lib/format';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB', 'SPEC'];
 const PAGE_SIZE = 25;
@@ -11,6 +12,7 @@ const FEATURED: [string, string][] = [
 ];
 
 export function SearchPage() {
+  usePageTitle('Players');
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const position = params.get('position') ?? '';
@@ -101,7 +103,7 @@ export function SearchPage() {
             <ol className="index" start={(result.page - 1) * result.pageSize + 1}>
               {result.items.map((p) => (
                 <li key={p.playerId}>
-                  <Link to={`/players/${p.playerId}`} aria-label={p.displayName}>
+                  <Link to={`/players/${p.playerId}`}>
                     <span className="index-name">{p.displayName}</span>
                     <span className="index-role">
                       {positionName(p.position) ?? 'Player'}{p.team ? `, ${teamName(p.team)}` : ''}

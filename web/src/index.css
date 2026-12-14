@@ -16,7 +16,8 @@
   --blue: #2424c8;
   --blue-deep: #17178f;
   --blue-tint: #e6e5fb;
-  --usage: #cdb6c4;
+  --usage: #9d8291; /* 3.3:1 on the paper, enough for a chart mark */
+  --alert: #a3133a; /* errors only, so they never look like a link */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   font-family: "Schibsted Grotesk Variable", "Schibsted Grotesk", system-ui, sans-serif;
@@ -39,11 +40,13 @@ h3 { font-size: 1rem; }
 p { margin: 0; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.skip-link { position: absolute; left: -999px; top: 0; background: var(--paper); padding: 8px 12px; z-index: 10; }
+.skip-link { position: absolute; left: -999px; top: 0; background: var(--paper); color: var(--blue); border: 2px solid var(--blue); padding: 8px 12px; z-index: 10; }
 .skip-link:focus { left: 8px; }
 .muted { color: var(--muted); }
-.error { color: var(--ink); font-weight: 650; border-left: 4px solid var(--blue); padding-left: 12px; }
+.error { color: var(--alert); font-weight: 650; border-left: 4px solid var(--alert); padding-left: 12px; }
 .notice { border-left: 4px solid var(--blue); padding: 6px 12px; margin: 0 0 16px; background: var(--blue-tint); }
+.notice.error { border-left-color: var(--alert); background: #f9e3e9; color: var(--alert); font-weight: 650; padding-left: 12px; }
+main:focus { outline: none; }
 
 /* ---------- shell: brand, folder tabs, the sheet, crop marks ---------- */
 .shell { min-height: 100vh; display: flex; flex-direction: column; padding: 20px clamp(12px, 3vw, 40px) 0; }
@@ -106,7 +109,7 @@ input, select, textarea {
 select { padding-right: 18px; cursor: pointer; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-bottom-color: var(--blue); background: var(--blue-tint); }
 textarea { border: 2px solid var(--rule-strong); padding: 8px; resize: vertical; }
-input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--blue); }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--alert); }
 .filters { display: flex; gap: 16px 24px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 22px; }
 .filters .grow { flex: 1 1 280px; }
 
@@ -121,16 +124,15 @@ button:active:not(:disabled) { transform: scale(0.97); }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
 .btn-primary { background: var(--blue); color: #fff; border: 2px solid var(--blue); font-weight: 700; }
 .btn-ghost { background: transparent; color: var(--ink); border: 2px solid var(--rule-strong); font-weight: 600; }
-.btn-ghost.danger { border-color: var(--ink); }
 .btn-link { background: none; border: 0; color: var(--blue); padding: 4px 0; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover:not(:disabled) { background: var(--blue-deep); border-color: var(--blue-deep); }
   .btn-ghost:hover:not(:disabled) { background: var(--tab); }
 }
-.field-error { color: var(--blue-deep); font-size: 0.85rem; font-weight: 650; margin: 2px 0 0; }
+.field-error { color: var(--alert); font-size: 0.85rem; font-weight: 650; margin: 2px 0 0; }
 
 /* ---------- ledgers (tables) ---------- */
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; } /* relative keeps sr-only text inside the scroller */
 table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 table.data th {
   text-align: left; font-size: 0.82rem; font-weight: 650; color: var(--muted);
@@ -407,3 +409,63 @@ th[aria-sort] .th-sort { color: var(--blue); }
 .in-progress { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
 .table-note { font-size: 0.84rem; color: var(--muted); margin-top: 8px; }
 abbr.in-progress { text-decoration: none; color: var(--blue); font-weight: 800; margin-left: 2px; }
+
+/* ---------- chart keyboard targets ---------- */
+.chart .week-target:focus { outline: none; }
+.chart .week-target:focus-visible { stroke: var(--blue); stroke-width: 2; }
+
+/* ---------- compare ---------- */
+.file-actions { margin-top: 12px; font-weight: 650; font-size: 0.95rem; }
+.compare-add { position: relative; display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 24px; }
+.compare-add label { flex: 1 1 320px; }
+.compare-add input { font-size: 1.15rem; }
+.compare-matches {
+  list-style: none; margin: 0; padding: 6px 0; position: absolute; top: 100%; left: 0; z-index: 5;
+  background: var(--paper); border: 2px solid var(--rule-strong); min-width: min(420px, 100%);
+}
+.compare-matches li { padding: 4px 12px; }
+.compare-matches .btn-link { font-weight: 700; text-decoration: none; }
+table.data.compare th[scope="row"] {
+  font-weight: 650; color: var(--ink-soft); white-space: nowrap; text-align: left;
+  padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; font-size: 0.9rem;
+}
+table.data.compare thead td { border-bottom: 2px solid var(--ink); }
+table.data.compare thead th { vertical-align: bottom; text-align: right; min-width: 170px; }
+.compare-head { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: normal; }
+.compare-head img { width: 56px; height: 56px; object-fit: cover; background: var(--tab); }
+.compare-head a { font-size: 1.05rem; color: var(--ink); }
+.compare-head .muted { font-size: 0.8rem; font-weight: 500; }
+.compare-remove { margin-top: 6px; min-height: 0; padding: 2px 8px; font-size: 0.8rem; }
+table.data.compare tr.group-row th {
+  padding-top: 22px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  border-bottom: 2px solid var(--rule-strong); text-align: left;
+}
+table.data td.lead { color: var(--blue); font-weight: 800; }
+.pick { display: inline-flex; align-items: center; gap: 8px; }
+.pick input { min-height: 0; width: 16px; height: 16px; accent-color: var(--blue); }
+.board-actions { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- board admin ---------- */
+.board-admin { display: flex; flex-direction: column; gap: 12px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--rule); }
+.add-tier { display: flex; gap: 10px; align-items: flex-end; }
+.add-tier label { flex: 1; }
+.btn-ghost.danger { color: var(--alert); border-color: var(--alert); }
+
+/* ---------- print: a player file or board prints as a clean sheet ---------- */
+@media print {
+  :root { background: #fff; }
+  .masthead, .folder-tabs, .footer, .skip-link, .crop, .board-tools, .board-actions, .report-actions,
+  .entry-actions, .handle, .board-admin, .file-actions, .compare-add, .compare-remove, .pick input,
+  button, .glossary, .chart-table, .add-player { display: none !important; }
+  .shell { padding: 0; }
+  .sheet { padding: 0; box-shadow: none; background: #fff; }
+  .table-wrap { overflow: visible; }
+  table.data { font-size: 9pt; }
+  a { color: inherit; }
+  section, .report, tr { break-inside: avoid; }
+  h1 { font-size: 24pt; }
+  .file-head::after { content: "Printed from Player Evaluation. Data from nflverse."; display: block; font-size: 8pt; color: #555; margin-top: 6px; }
+}
+/* On narrow screens the compare table scrolls sideways. The row names stay put. */
+table.data.compare th[scope="row"], table.data.compare thead td { position: sticky; left: 0; background: var(--paper); z-index: 1; }
+table.data.compare tr.group-row th { position: static; }

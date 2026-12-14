@@ -10,6 +10,7 @@ import { ScoutReportForm } from '../components/ScoutReportForm';
 import { SeasonTable } from '../components/SeasonTable';
 import { WeeklyChart } from '../components/WeeklyChart';
 import { signedWith, fmtDraft, fmtHeight, fmtMoney, fmtPct, positionName, statusName, teamName } from '../lib/format';
+import { usePageTitle } from '../lib/usePageTitle';
 
 type Editing = { mode: 'new' } | { mode: 'edit'; report: ScoutReport } | null;
 
@@ -31,6 +32,7 @@ function PlayerView({ playerId }: { playerId: string }) {
   const [photoFailed, setPhotoFailed] = useState(false);
   const [filters, setFilters] = useState<Filters | null>(null);
 
+  usePageTitle(profile?.displayName ?? (error ? 'Player not found' : 'Player'));
   const loadReports = useCallback(() => api.scoutReports(playerId).then(setReports), [playerId]);
 
   useEffect(() => {
@@ -45,9 +47,15 @@ function PlayerView({ playerId }: { playerId: string }) {
 
   async function onDelete(r: ScoutReport) {
     if (!window.confirm(`Delete the ${r.reportDate} report by ${r.author}?`)) return;
-    await api.deleteScoutReport(r.scoutReportId);
-    setNotice('Report deleted.');
-    await loadReports();
+    try {
+      await api.deleteScoutReport(r.scoutReportId);
+      setNotice('Report deleted.');
+    } catch (e) {
+      setNotice(e instanceof ApiError && e.status === 404
+        ? 'That report was already deleted.'
+        : e instanceof Error ? `Could not delete the report. ${e.message}` : 'Could not delete the report.');
+    }
+    await loadReports().catch(() => undefined);
   }
 
   if (error) return <p className="error" role="alert">{error} <Link to="/">Back to search</Link></p>;
@@ -68,6 +76,9 @@ function PlayerView({ playerId }: { playerId: string }) {
             <p className="file-sub">
               {role ?? 'Player'}{club ? `, ${club}` : ', no current team'}{profile.age != null ? `. Age ${profile.age}` : ''}
               {profile.status && profile.status !== 'ACT' ? ` (${statusName(profile.status)})` : ''}.
+            </p>
+            <p className="file-actions">
+              <Link to={`/compare?ids=${profile.playerId}`}>Compare with other players</Link>
             </p>
           </div>
           {profile.headshotUrl && !photoFailed && (
