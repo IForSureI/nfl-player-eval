@@ -69,5 +69,6 @@ public interface IBoardService
     Task<WriteResult<BoardDto>> AddEntryAsync(int boardId, AddEntryRequest request, Actor actor, CancellationToken ct);
     Task<WriteResult<BoardDto>> MoveEntryAsync(int boardId, int entryId, MoveEntryRequest request, Actor actor, CancellationToken ct);
     Task<WriteResult<BoardDto>> RemoveEntryAsync(int boardId, int entryId, Actor actor, CancellationToken ct);
-    Task<bool> DeleteAsync(int boardId, CancellationToken ct);
+    /// <summary>Only the board's creator or an Admin may delete it.</summary>
+    Task<WriteResult<bool>> DeleteAsync(int boardId, Actor actor, CancellationToken ct);
 }

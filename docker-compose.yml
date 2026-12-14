@@ -1,7 +1,7 @@
 # docker compose up --build
 #   mssql  SQL Server 2022 (Developer edition)
 #   etl    applies db/migrations, creates the least-privilege API login, loads nflverse data, reconciles
-#   api    ASP.NET Core 8 Web API on http://localhost:5080 (Swagger at /swagger)
+#   api    ASP.NET Core 8 Web API on http://localhost:5080 (Swagger at /swagger, this machine only)
 #   web    React build served by nginx on http://localhost:8080
 # Secrets come from .env (copy .env.example). Nothing secret is committed.
 
@@ -12,8 +12,9 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+    # Loopback only, so SQL Server and its sa login are not reachable from the network.
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     volumes:
       - mssql-data:/var/opt/mssql
     healthcheck:
@@ -52,8 +53,11 @@ services:
       SEED_SCOUT_PASSWORD: ${SEED_SCOUT_PASSWORD:-}
       SEED_ANALYST_PASSWORD: ${SEED_ANALYST_PASSWORD:-}
       SEED_COACH_PASSWORD: ${SEED_COACH_PASSWORD:-}
+      # Swagger is off by default outside development. This local stack turns it on.
+      Swagger__Enabled: "true"
+    # Loopback only. Browsers reach the API through nginx on 8080, which passes their address on.
     ports:
-      - "5080:8080"
+      - "127.0.0.1:5080:8080"
     depends_on:
       etl:
         condition: service_completed_successfully
