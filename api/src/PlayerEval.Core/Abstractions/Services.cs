@@ -11,6 +11,23 @@ public interface IPlayerQueries
     Task<IReadOnlyList<DataLoadDto>> GetLatestDataLoadsAsync(CancellationToken ct);
 }
 
+public interface ITeamQueries
+{
+    /// <summary>Every team with a line in the season (default: the latest loaded season).</summary>
+    Task<IReadOnlyList<TeamSummaryDto>> ListAsync(short? season, CancellationToken ct);
+    /// <summary>Returns null when the team has no players in that season.</summary>
+    Task<TeamRosterDto?> GetAsync(string team, short? season, CancellationToken ct);
+}
+
+public interface IPercentileQueries
+{
+    /// <summary>
+    /// Percentiles and the closest seasons for one player. Null when the player is missing, has no line in
+    /// the season, or plays a group without a position board (only QB, RB, WR and TE have one).
+    /// </summary>
+    Task<PlayerPercentilesDto?> GetAsync(string playerId, short? season, CancellationToken ct);
+}
+
 public interface ILeaderboardQueries
 {
     /// <summary>Returns null when the position is not supported.</summary>

@@ -121,6 +121,7 @@ export interface LeaderboardRow {
   totalEpa: number | null;
   extra: Record<string, number | null>;
   latestScoutGrade: number | null;
+  currentApyMusd?: number | null;
 }
 
 export interface Leaderboard {
@@ -351,4 +352,72 @@ export interface BoardHistory {
   toTier: string | null;
   changedBy: string;
   changedAtUtc: string;
+}
+
+export interface TeamPlayer {
+  playerId: string;
+  displayName: string;
+  position: string | null;
+  age: number | null;
+  apyMusd: number | null;
+  contractThrough: number | null;
+  line: SeasonLine;
+  /** The club on his active contract, as OverTheCap names it (for example "Falcons" or "PHI/NE"). */
+  contractTeam?: string | null;
+}
+
+export interface TeamGroup {
+  group: string;
+  apyMusd: number;
+  players: TeamPlayer[];
+}
+
+export interface TeamRoster {
+  team: string;
+  season: number;
+  throughWeek: number | null;
+  seasons: number[];
+  playerCount: number;
+  totalApyMusd: number;
+  playersWithContract: number;
+  groups: TeamGroup[];
+}
+
+export interface TeamSummary {
+  team: string;
+  playerCount: number;
+  totalApyMusd: number;
+  topPlayerId: string | null;
+  topPlayerName: string | null;
+}
+
+export interface Percentile {
+  key: string;
+  label: string;
+  value: number | null;
+  percentile: number | null;
+  lowerIsBetter: boolean;
+  neutral: boolean;
+}
+
+export interface ComparableSeason {
+  playerId: string;
+  displayName: string;
+  season: number;
+  team: string | null;
+  distance: number;
+  values: Record<string, number | null>;
+}
+
+export interface PlayerPercentiles {
+  playerId: string;
+  season: number;
+  group: string;
+  volumeLabel: string;
+  minVolume: number;
+  poolSize: number;
+  qualified: boolean;
+  seasons: number[];
+  metrics: Percentile[];
+  comparables: ComparableSeason[];
 }

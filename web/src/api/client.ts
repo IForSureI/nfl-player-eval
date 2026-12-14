@@ -1,7 +1,7 @@
 import type {
   Board, BoardHistory, BoardSummary, BoardType,
   CreateUserRequest, DataLoad, PlayerProjections, ProjectionBoard, ProjectionRun, Filters, Leaderboard, LoginResponse, PagedResult, PlayerProfile, PlayerSummary,
-  ScoutingConfig, ScoutReport, ScoutReportRequest, UpdateUserRequest, User,
+  ScoutingConfig, ScoutReport, ScoutReportRequest, UpdateUserRequest, User, PlayerPercentiles, TeamRoster, TeamSummary,
 } from './types';
 import { demoApi } from './demo';
 
@@ -101,6 +101,10 @@ const liveApi = {
   projectionBoard: (p: { metric: string; position?: string; limit?: number }) =>
     request<ProjectionBoard>(`/api/projections${qs(p)}`),
   dataLoads: () => request<DataLoad[]>('/api/meta/data-loads'),
+  teams: (season?: number) => request<TeamSummary[]>(`/api/teams${qs({ season })}`),
+  team: (code: string, season?: number) => request<TeamRoster>(`/api/teams/${encodeURIComponent(code)}${qs({ season })}`),
+  percentiles: (id: string, season?: number) =>
+    request<PlayerPercentiles>(`/api/players/${encodeURIComponent(id)}/percentiles${qs({ season })}`),
 };
 
 export const api: typeof liveApi = IS_DEMO ? demoApi : liveApi;

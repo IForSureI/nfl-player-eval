@@ -51,6 +51,18 @@ public class LeaderboardQueries(PlayerEvalDbContext db) : ILeaderboardQueries
 
     public static IReadOnlyCollection<string> Positions => Definitions.Keys;
 
+    /// <summary>The board's volume rule for a group, so percentiles use the same qualifying pool.</summary>
+    public static bool TryVolume(string group, out string label, out int defaultMin, out Func<PlayerSeason, int> volume)
+    {
+        if (Definitions.TryGetValue(group, out var def))
+        {
+            (label, defaultMin, volume) = (def.VolumeLabel, def.DefaultMin, def.Volume);
+            return true;
+        }
+        (label, defaultMin, volume) = ("", 0, _ => 0);
+        return false;
+    }
+
     public async Task<LeaderboardDto?> GetAsync(string position, short? season, string? sort, int? minVolume, int limit, CancellationToken ct)
     {
         if (!Definitions.TryGetValue(position, out var def)) return null;
@@ -74,6 +86,13 @@ public class LeaderboardQueries(PlayerEvalDbContext db) : ILeaderboardQueries
             .GroupBy(r => r.PlayerId)
             .ToDictionary(g => g.Key, g => (int)g.OrderByDescending(r => r.ReportDate).ThenByDescending(r => r.ScoutReportId).First().OverallGrade);
 
+        var apy = (await db.Contracts.AsNoTracking()
+                .Where(c => c.IsActive && ids.Contains(c.PlayerId))
+                .Select(c => new { c.PlayerId, c.ApyMusd, c.YearSigned })
+                .ToListAsync(ct))
+            .GroupBy(c => c.PlayerId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(c => c.YearSigned).First().ApyMusd);
+
         var qualified = rows
             .Select(r => new { r.Line, r.Name, Volume = def.Volume(r.Line), Total = def.TotalEpa(r.Line) })
             .Where(r => r.Volume >= min && r.Volume > 0)
@@ -95,7 +114,8 @@ public class LeaderboardQueries(PlayerEvalDbContext db) : ILeaderboardQueries
             i + 1, r.Line.PlayerId, r.Name, r.Line.Team, r.Line.Games, r.Line.OffenseSnaps, r.Line.OffensePctAvg,
             r.Volume, r.PerPlay, r.Total,
             def.Extras.ToDictionary(e => e.Name, e => e.Value(r.Line)),
-            latestGrades.TryGetValue(r.Line.PlayerId, out var g) ? g : null)).ToList();
+            latestGrades.TryGetValue(r.Line.PlayerId, out var g) ? g : null,
+            apy.GetValueOrDefault(r.Line.PlayerId))).ToList();
 
         return new LeaderboardDto(pos, targetSeason, sortKey, def.VolumeLabel, min, def.Extras.Select(e => e.Name).ToList(), result);
     }

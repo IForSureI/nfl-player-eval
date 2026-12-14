@@ -13,6 +13,7 @@ export function boardColumns(board: Leaderboard): Col[] {
     { key: 'epa', label: 'EPA/play', num: true, value: (r) => r.epaPerPlay },
     { key: 'total', label: 'Total EPA', num: true, value: (r) => r.totalEpa },
     ...board.extraColumns.map((c): Col => ({ key: `x:${c}`, label: c, num: true, value: (r) => r.extra[c] ?? null })),
+    { key: 'apy', label: 'APY', num: true, title: 'Average per year of his active contract, $M', value: (r) => r.currentApyMusd ?? null },
     { key: 'scout', label: 'Scout', num: true, title: 'Latest overall scout grade', value: (r) => r.latestScoutGrade },
   ];
 }

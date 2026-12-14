@@ -19,6 +19,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+PERCENTILE_GROUPS = {"QB", "RB", "WR", "TE"}
 POSITIONS = ["QB", "RB", "WR", "TE"]
 SORTS = ["epa_per_play", "total_epa", "volume", "snap_share"]
 # Metric -> positions, as the Projections page offers them.
@@ -85,11 +86,22 @@ def main() -> None:
         pid = p["playerId"]
         profile = api.get(f"/api/players/{pid}")
         reports = api.get(f"/api/players/{pid}/scout-reports") if profile["scoutReports"] else []
-        write(out / "players" / f"{pid}.json", {
+        record = {
             "profile": profile,
             "reports": reports or [],
             "projections": api.get(f"/api/players/{pid}/projections"),
-        })
+        }
+        # Percentiles exist for QB, RB, WR and TE. One per season he played.
+        if p.get("positionGroup") in PERCENTILE_GROUPS:
+            first = api.get(f"/api/players/{pid}/percentiles")
+            if first:
+                record["percentiles"] = {str(first["season"]): first}
+                for season in first["seasons"]:
+                    if season != first["season"]:
+                        other = api.get(f"/api/players/{pid}/percentiles?season={season}")
+                        if other:
+                            record["percentiles"][str(season)] = other
+        write(out / "players" / f"{pid}.json", record)
 
     seasons = api.get("/api/meta/filters")["seasons"]
     for pos in POSITIONS:
@@ -97,6 +109,13 @@ def main() -> None:
             for sort in SORTS:
                 board = api.get(f"/api/leaderboards/{pos}?season={season}&sort={sort}&limit=200")
                 write(out / "leaderboards" / f"{pos}-{season}-{sort}.json", board)
+
+    # Team pages: the list and every team's roster for every loaded season.
+    for season in seasons:
+        teams = api.get(f"/api/teams?season={season}")
+        write(out / "teams" / f"index-{season}.json", teams)
+        for t in teams:
+            write(out / "teams" / f"{t['team']}-{season}.json", api.get(f"/api/teams/{t['team']}?season={season}"))
 
     for metric, positions in PROJECTION_BOARDS.items():
         for pos in positions:

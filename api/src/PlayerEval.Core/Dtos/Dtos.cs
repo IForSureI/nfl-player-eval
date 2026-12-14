@@ -40,7 +40,7 @@ public record PlayerProfileDto(
 public record LeaderboardRowDto(
     int Rank, string PlayerId, string DisplayName, string? Team, int Games, int OffenseSnaps,
     decimal? OffenseSnapShare, int Volume, double? EpaPerPlay, double? TotalEpa,
-    IReadOnlyDictionary<string, double?> Extra, int? LatestScoutGrade);
+    IReadOnlyDictionary<string, double?> Extra, int? LatestScoutGrade, decimal? CurrentApyMusd = null);
 
 public record LeaderboardDto(
     string Position, short Season, string Sort, string VolumeLabel, int MinVolume,
@@ -81,3 +81,36 @@ public record DataLoadDto(string SourceName, string SourceUrl, DateTime PulledAt
 public record FiltersDto(
     IReadOnlyList<string> Teams, IReadOnlyList<string> PositionGroups, IReadOnlyList<short> Seasons,
     short? InProgressSeason, int? ThroughWeek);
+
+/// <summary>One team's season: every player with a regular-season line for the team, by position group.</summary>
+public record TeamRosterDto(
+    string Team, short Season, int? ThroughWeek, IReadOnlyList<short> Seasons,
+    int PlayerCount, decimal TotalApyMusd, int PlayersWithContract, IReadOnlyList<TeamGroupDto> Groups);
+
+/// <summary>Players in one scouting group, most offense or defense snaps first.</summary>
+public record TeamGroupDto(string Group, decimal ApyMusd, IReadOnlyList<TeamPlayerDto> Players);
+
+/// <summary>ContractTeam is the club on his active contract, which can differ after a release or trade.</summary>
+public record TeamPlayerDto(
+    string PlayerId, string DisplayName, string? Position, int? Age,
+    decimal? ApyMusd, short? ContractThrough, SeasonLineDto Line, string? ContractTeam = null);
+
+/// <summary>A team in the list: players who logged a line for it in the season and their current-contract APY.</summary>
+public record TeamSummaryDto(string Team, int PlayerCount, decimal TotalApyMusd, string? TopPlayerId, string? TopPlayerName);
+
+/// <summary>
+/// Where one player's season ranks among his position group that season. The pool is every player at the
+/// group's position-board minimum volume, prorated for a season in progress.
+/// </summary>
+public record PlayerPercentilesDto(
+    string PlayerId, short Season, string Group, string VolumeLabel, int MinVolume, int PoolSize, bool Qualified,
+    IReadOnlyList<short> Seasons, IReadOnlyList<PercentileDto> Metrics, IReadOnlyList<ComparableSeasonDto> Comparables);
+
+/// <summary>
+/// Percentile is 0 to 100, already flipped for metrics where lower is better. Neutral metrics describe a
+/// role rather than a skill (depth of target), so a high or low rank is neither good nor bad.
+/// </summary>
+public record PercentileDto(string Key, string Label, double? Value, int? Percentile, bool LowerIsBetter, bool Neutral = false);
+
+/// <summary>A qualified season by another player with the closest profile on the same metrics.</summary>
+public record ComparableSeasonDto(string PlayerId, string DisplayName, short Season, string? Team, double Distance, IReadOnlyDictionary<string, double?> Values);

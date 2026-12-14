@@ -29,7 +29,7 @@ public class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Read_policy(string who, HttpStatusCode expected)
     {
         var client = As(who);
-        foreach (var url in new[] { "/api/players", $"/api/players/{TestData.Back}", "/api/leaderboards/WR", "/api/scout-reports/config", "/api/meta/filters" })
+        foreach (var url in new[] { "/api/players", $"/api/players/{TestData.Back}", "/api/leaderboards/WR", "/api/scout-reports/config", "/api/meta/filters", "/api/teams", "/api/teams/IND", $"/api/players/{TestData.ReceiverA}/percentiles" })
             Assert.Equal(expected, (await client.GetAsync(url)).StatusCode);
     }
 

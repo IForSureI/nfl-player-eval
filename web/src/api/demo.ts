@@ -3,6 +3,7 @@
 import type {
   Board, BoardHistory, BoardSummary, DataLoad, Filters, Leaderboard, PagedResult, PlayerProfile,
   PlayerProjections, PlayerSummary, ProjectionBoard, ProjectionRun, ScoutingConfig, ScoutReport, User,
+  PlayerPercentiles, TeamRoster, TeamSummary,
 } from './types';
 
 export class DemoReadOnlyError extends Error {
@@ -43,10 +44,13 @@ interface PlayerFile {
   profile: PlayerProfile;
   reports: ScoutReport[];
   projections: PlayerProjections | null;
+  /** Percentiles by season, for QB, RB, WR and TE only. */
+  percentiles?: Record<string, PlayerPercentiles>;
 }
 
 const playerFile = (id: string) => load<PlayerFile>(`players/${encodeURIComponent(id)}.json`);
 const readOnly = (): Promise<never> => Promise.reject(new DemoReadOnlyError());
+const latestSeason = async () => (await load<Filters>('filters.json')).seasons[0];
 
 /** Same matching and order as the API: name contains the text, prefix matches first, then the API's default order. */
 export function searchIndex(
@@ -131,4 +135,14 @@ export const demoApi = {
     return { ...board, rows: board.rows.slice(0, p.limit ?? 50) };
   },
   dataLoads: () => load<DataLoad[]>('data-loads.json'),
+  teams: async (season?: number) => load<TeamSummary[]>(`teams/index-${season ?? await latestSeason()}.json`),
+  team: async (code: string, season?: number) =>
+    load<TeamRoster>(`teams/${code.toUpperCase()}-${season ?? await latestSeason()}.json`),
+  percentiles: async (id: string, season?: number) => {
+    const all = (await playerFile(id)).percentiles ?? {};
+    const key = season != null ? String(season) : Object.keys(all).sort().at(-1);
+    const p = key ? all[key] : undefined;
+    if (!p) throw Object.assign(new Error('No percentiles.'), { status: 404 });
+    return p;
+  },
 };

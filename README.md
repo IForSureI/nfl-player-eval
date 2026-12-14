@@ -12,6 +12,8 @@ The football research behind it lives in my [NFL Analytics Portfolio](https://gi
 
 More screenshots:
 
+- [Team sheet for the Colts by position group, with each player's line and contract](docs/screenshots/team.png)
+- [Where he ranks: Puka Nacua's percentiles among wide receivers and his closest seasons](docs/screenshots/ranks.png)
 - [Compare page with three receivers side by side, the leader in each row marked](docs/screenshots/compare.png)
 - [Free-agent preference board with tiers, scout grade roll-up and change history](docs/screenshots/pref-board.png)
 - [Projections page with model runs and 2026 projected leaders](docs/screenshots/projections.png)
@@ -28,7 +30,13 @@ This is an independent project. It is not affiliated with, endorsed by or connec
 
 ## What's new
 
-The latest version adds a compare page and a round of hardening.
+The latest version adds the views a front office opens first.
+
+- **Team sheets.** Every club's season by position group: each player's games, snaps, usage and efficiency, his age, and his current contract with its APY and last year. Totals count only the contracts the club holds now, and a player who was released and signed elsewhere shows where he went. Open the list from the Teams tab, or a team from any player's file.
+- **Where he ranks.** A player's file now shows his percentile among his position group for any season he played, at the position board's minimum volume (prorated for a season in progress), with the five closest seasons by other players on the same metrics. QB, RB, WR and TE.
+- **Contracts on the boards.** Position boards show each player's APY, and it is in the CSV.
+
+The version before it added a compare page and a round of hardening.
 
 - **Compare.** Put up to four players side by side: bio, contract, one season of usage and efficiency, and the 2026 projection, with the best value in each row marked. Open it from a player's file, or check players on a position board and press Compare.
 - **Boards.** Scouts can add tiers from the board page. The board's creator or an Admin can delete it. Any other Scout gets a 403.
@@ -47,6 +55,8 @@ An earlier version added three things.
 ## What it does
 
 - **Player search.** Search by name, position group and current team. Results are paged.
+- **Team sheets.** All 32 clubs for any loaded season, by position group, with each player's line, age and contract. The totals count the contracts the club holds now.
+- **Percentiles and comparable seasons.** Where a player's season ranks among his position group, metric by metric, and the five closest seasons by other players since 2023.
 - **Player profile.** Photo, bio, draft, the last three regular seasons of usage and efficiency (2026 marked as in progress), a weekly chart for the latest season, the 2026 projection, scout reports, the current contract and the contract history.
 - **Position boards.** QB, RB, WR and TE boards for any loaded season. Rank by EPA per play, total EPA, volume or snap share, and set your own minimum volume. Click any column to re-sort, download the board as CSV, open a short glossary of the columns, and check up to four players to compare.
 - **Compare.** Up to four players side by side: bio, contract, a season of usage and efficiency, and the next-season projection. The highest value in each row is marked. The page address holds the players and season, so a comparison can be shared as a link.
@@ -197,6 +207,18 @@ Through Week 14 of 2026 (data pulled 2026-12-14 UTC):
 
 The live season tells the same story as the validation. The model helps most on EPA per play, helps a little on target share, and still loses to the baseline on carry share. The carry share band is too narrow so far: it holds 68% of players, not 80%. A season in progress is a partial test, because shares and efficiency keep moving until Week 18.
 
+## Percentiles and comparable seasons
+
+- **Pool.** For a player's season, the pool is every player in his group that season at the position board's minimum: 200 dropbacks for QB, 100 carries for RB, 50 targets for WR and 30 for TE. In a season still being played the minimum scales with the weeks played, so through Week 14 a WR needs 39 targets.
+- **Percentile.** The share of the pool below his value, with ties counted as half. Interception rate and sack rate are flipped, so a high percentile is always good. Depth of target is shown but not colored, because it describes a role, not a skill.
+- **Metrics.** QB: dropbacks, EPA per dropback, completion rate, yards per attempt, touchdown rate, interception rate, sack rate. RB: carries, EPA per carry, yards per carry, targets, EPA per target, snap share. WR and TE: targets, target share, EPA per target, yards per target, catch rate, depth of target, snap share.
+- **Comparable seasons.** Each metric is standardized over every qualified season in the group since 2023. The five seasons by other players with the smallest average distance on those scores are listed.
+- **Small samples.** A player below the minimum still gets percentiles against the pool, and the page says to treat them as a small sample.
+
+## Team sheets
+
+A player belongs to a team's season when his season line carries that team. The money is each player's active contract in the OverTheCap data. OverTheCap names the club holding a contract, or the signing club then the current one after a trade ("PHI/NE"), so the app reads the last club named. A team's totals count only contracts it holds now. For example, Daniel Jones played 11 games for the Colts in 2026, and his active contract in the data is with the Falcons, so the Colts sheet shows him with "now Falcons" and leaves that deal out of the Colts total. OverTheCap's Colts cap page lists his Colts money as dead money, which matches.
+
 ## Draft and free-agent boards
 
 - **Boards.** A board has a name, a type (`draft` or `free_agent`) and a season.
@@ -334,8 +356,8 @@ Grades use the 20-80 scale in steps of 5. 50 is an average NFL starter trait. 60
 
 | Suite | Command | Count | Covers |
 |---|---|---|---|
-| API (xUnit) | `cd api && dotnet test` | 153 | Search, profiles, the season-in-progress flag and the regular-season length, boards, scout reports and every validation rule, including a scout east of UTC filing on their own today. Sign-in, tokens, rate limiting, account lockout, security headers, user admin. Every policy for every role, allowed and forbidden. Projections and run activation. Draft and free-agent boards, moves, history, grade roll-up and who may delete a board. |
-| Front end (Vitest) | `cd web && npm test` | 58 | Formatters, season labels, traded-contract wording, the live demo's search, board filtering and retry after a failed download, column sorting, the compare page and its leader marks, sign-in error messages, the error boundary, adding a tier and showing a failed change, who sees Delete board, a bad projections link, the weekly chart, the scout report form, search, sign-in and role-aware navigation, permissions, the projection panel and page, board move logic, and the board page for coaches and scouts |
+| API (xUnit) | `cd api && dotnet test` | 175 | Search, profiles, the season-in-progress flag and the regular-season length, boards, scout reports and every validation rule, including a scout east of UTC filing on their own today. Team sheets, contract ownership after trades and releases, percentiles with ties and lower-is-better metrics, comparable seasons, and APY on the boards. Sign-in, tokens, rate limiting, account lockout, security headers, user admin. Every policy for every role, allowed and forbidden. Projections and run activation. Draft and free-agent boards, moves, history, grade roll-up and who may delete a board. |
+| Front end (Vitest) | `cd web && npm test` | 66 | Formatters, season labels, traded-contract wording, the live demo's search, board filtering and retry after a failed download, column sorting, the compare page and its leader marks, the team list and team sheet, the percentile panel, contract clubs after a trade, sign-in error messages, the error boundary, adding a tier and showing a failed change, who sees Delete board, a bad projections link, the weekly chart, the scout report form, search, sign-in and role-aware navigation, permissions, the projection panel and page, board move logic, and the board page for coaches and scouts |
 | ETL (pytest) | `cd etl && pytest` | 17 | Default and projection seasons, the join, playoff filtering, rejection counts, season totals, contract scope, migrations, reconciliation, projection features, validation and baseline math, bands kept inside 0% to 100%, held-out band coverage, and run fingerprints |
 
 The API tests host the real API in memory. They pick a database like this:
@@ -343,7 +365,7 @@ The API tests host the real API in memory. They pick a database like this:
 - If `TEST_SQLSERVER` holds a SQL Server connection string, each test class creates a fresh database, runs the real `db/migrations` scripts and drops the database at the end. This proves the EF Core model matches the production schema.
 - Otherwise they use SQLite in memory with a schema built from the EF model.
 
-I ran all 153 API tests both ways. They passed on SQL Server 2022 in Docker and on SQLite. The last ETL test runs the database reconciliation against a loaded SQL Server and is skipped when `MSSQL_SA_PASSWORD` is not set. I ran it against the loaded database and it passed.
+I ran all 175 API tests both ways. They passed on SQL Server 2022 in Docker and on SQLite. The last ETL test runs the database reconciliation against a loaded SQL Server and is skipped when `MSSQL_SA_PASSWORD` is not set. I ran it against the loaded database and it passed.
 
 I also ran the whole stack with `docker compose up` from empty volumes and drove it in a browser. A Coach could not drag or edit a board, and the API returned 403 when I tried. A Scout re-ranked a board by drag and drop and the move showed up in the history.
 
