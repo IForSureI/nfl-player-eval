@@ -11,7 +11,7 @@ namespace PlayerEval.Api.Controllers;
 [Route("api/players")]
 [Produces("application/json")]
 [Authorize(Policy = Policies.Read)]
-public class PlayersController(IPlayerQueries players, IScoutReportService reports, IProjectionQueries projections) : ControllerBase
+public class PlayersController(IPlayerQueries players, IScoutReportService reports, IProjectionQueries projections, IPercentileQueries percentiles) : ControllerBase
 {
     /// <summary>Search players by name, position (group or exact position) and current team.</summary>
     [HttpGet]
@@ -46,6 +46,20 @@ public class PlayersController(IPlayerQueries players, IScoutReportService repor
     [HttpGet("{playerId}/projections")]
     public async Task<ActionResult<PlayerProjectionsDto>> Projections([RegularExpression(Ids.GsisPattern)] string playerId, CancellationToken ct) =>
         Ok(await projections.GetForPlayerAsync(playerId, ct));
+
+    /// <summary>
+    /// Percentile ranks among the player's position group for one season (default: his latest), and the
+    /// five closest seasons by other players. QB, RB, WR and TE only.
+    /// </summary>
+    [HttpGet("{playerId}/percentiles")]
+    [ProducesResponseType<PlayerPercentilesDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlayerPercentilesDto>> Percentiles(
+        [RegularExpression(Ids.GsisPattern)] string playerId, [FromQuery, Range(1999, 2100)] short? season, CancellationToken ct)
+    {
+        var result = await percentiles.GetAsync(playerId, season, ct);
+        return result is null ? NotFound() : Ok(result);
+    }
 }
 
 internal static class Ids

@@ -14,6 +14,8 @@ public static class ServiceCollectionExtensions
         services.AddDbContext<PlayerEvalDbContext>(o => o.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3)));
         services.AddScoped<IPlayerQueries, PlayerQueries>();
         services.AddScoped<ILeaderboardQueries, LeaderboardQueries>();
+        services.AddScoped<ITeamQueries, TeamQueries>();
+        services.AddScoped<IPercentileQueries, PercentileQueries>();
         services.AddScoped<IScoutReportService, ScoutReportService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IProjectionQueries, ProjectionQueries>();
