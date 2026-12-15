@@ -123,16 +123,20 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
     o.ForwardLimit = 1;
-    o.KnownNetworks.Clear();
+    o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
     foreach (var cidr in new[] { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8" })
     {
-        var parts = cidr.Split('/');
-        o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse(parts[0]), int.Parse(parts[1])));
+        o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(cidr));
     }
 });
 
 var app = builder.Build();
+
+// One-server deployments (the Azure App Service) serve the React build from wwwroot next to the API.
+// The Docker stack leaves this off and uses nginx instead.
+var serveSpa = app.Configuration.GetValue("Web:ServeSpa", false)
+    && File.Exists(Path.Combine(app.Environment.ContentRootPath, "wwwroot", "index.html"));
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
@@ -143,7 +147,6 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue("Swagger:Enabl
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseCors();
 app.Use(async (ctx, next) =>
 {
     var h = ctx.Response.Headers;
@@ -151,16 +154,42 @@ app.Use(async (ctx, next) =>
     h["Referrer-Policy"] = "no-referrer";
     h.XFrameOptions = "DENY";
     h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
-    // The API returns JSON only. Swagger UI needs its own scripts and styles.
-    if (!ctx.Request.Path.StartsWithSegments("/swagger"))
+    // The API returns JSON only. Swagger UI needs its own scripts and styles. When this server also
+    // hosts the React app (Web:ServeSpa), its pages get the same policy nginx sends in the Docker stack.
+    if (serveSpa && !ctx.Request.Path.StartsWithSegments("/api") && !ctx.Request.Path.StartsWithSegments("/health"))
+    {
+        h.ContentSecurityPolicy = SpaContentSecurityPolicy;
+        if (!ctx.Request.Path.StartsWithSegments("/assets"))
+            h.CacheControl = "no-cache";
+    }
+    else if (!ctx.Request.Path.StartsWithSegments("/swagger"))
         h.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
     await next();
 });
+if (serveSpa)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = c =>
+        {
+            // Vite puts a content hash in every asset name, so assets never change in place.
+            if (c.Context.Request.Path.StartsWithSegments("/assets"))
+                c.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        },
+    });
+}
+// Routing runs after the static files, so a real file wins over the React fallback route.
+app.UseRouting();
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
 app.MapHealthChecks("/health", new HealthCheckOptions()).AllowAnonymous();
+// Client-side routes (/players/..., /boards/...) fall back to the React app. Unknown /api paths stay 404.
+if (serveSpa)
+    app.MapFallbackToFile("{**path:regex(^(?!api(/|$)|health$).*$)}", "index.html").AllowAnonymous();
 
 if (!isTesting)
     await DemoUserSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
@@ -168,4 +197,9 @@ if (!isTesting)
 app.Run();
 
 /// <summary>Entry point, public so integration tests can host the app.</summary>
-public partial class Program;
+public partial class Program
+{
+    /// <summary>Content Security Policy for the React pages, the same one nginx sends in the Docker stack.</summary>
+    public const string SpaContentSecurityPolicy =
+        "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+}

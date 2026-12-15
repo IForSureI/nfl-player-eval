@@ -39,8 +39,9 @@ def split_batches(sql: str) -> list[str]:
 def ensure_database(settings: Settings) -> None:
     with connect(settings, database="master", autocommit=True) as conn:
         cur = conn.cursor()
-        cur.execute("SELECT DB_ID(%s)", (settings.db_name,))
-        if cur.fetchone()[0] is None:
+        # sys.databases works on SQL Server and Azure SQL (where DB_ID() in master does not see user databases).
+        cur.execute("SELECT COUNT(*) FROM sys.databases WHERE name = %s", (settings.db_name,))
+        if cur.fetchone()[0] == 0:
             # Database names cannot be parameters. QUOTENAME makes the identifier safe.
             cur.execute("DECLARE @sql NVARCHAR(400) = N'CREATE DATABASE ' + QUOTENAME(%s); EXEC (@sql);",
                         (settings.db_name,))
@@ -88,7 +89,9 @@ def ensure_app_login(settings: Settings) -> None:
         cur.execute(
             """DECLARE @login SYSNAME = %s, @pwd NVARCHAR(128) = %s, @sql NVARCHAR(MAX);
                IF SUSER_ID(@login) IS NULL
-                   SET @sql = N'CREATE LOGIN ' + QUOTENAME(@login) + N' WITH PASSWORD = ' + QUOTENAME(@pwd, '''') + N', CHECK_POLICY = ON';
+                   -- Azure SQL Database (engine edition 5) always enforces password policy and rejects CHECK_POLICY.
+                   SET @sql = N'CREATE LOGIN ' + QUOTENAME(@login) + N' WITH PASSWORD = ' + QUOTENAME(@pwd, '''')
+                       + CASE WHEN CAST(SERVERPROPERTY('EngineEdition') AS INT) = 5 THEN N'' ELSE N', CHECK_POLICY = ON' END;
                ELSE
                    SET @sql = N'ALTER LOGIN ' + QUOTENAME(@login) + N' WITH PASSWORD = ' + QUOTENAME(@pwd, '''');
                EXEC sp_executesql @sql;""",

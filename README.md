@@ -1,10 +1,12 @@
 # NFL Player Evaluation System
 
-I built a small football operations system for evaluating NFL players. It pulls real data from nflverse into Microsoft SQL Server, serves it through a C# .NET 8 Web API, and gives scouts, analysts and coaches a React front end. They can search players, read a profile with a next-season projection, compare position boards, rank players on draft and free-agent boards, and write scout reports on the 20-80 scale.
+I built a small football operations system for evaluating NFL players. It pulls real data from nflverse into Microsoft SQL Server, serves it through a C# .NET 10 Web API, and gives scouts, analysts and coaches a React front end. They can search players, read a profile with a next-season projection, compare position boards, rank players on draft and free-agent boards, and write scout reports on the 20-80 scale.
 
 It is the kind of tool a front office uses to put scouting, analytics and contract data in one place. Scouting writes reports and ranks players. Analytics owns the projections. Coaches read. Everyone sees the same player record.
 
-**Try it: [iforsurei.github.io/nfl-player-eval](https://iforsurei.github.io/nfl-player-eval/).** It opens in the browser with nothing to install and no sign-in. The live demo is a read-only copy of the app with a snapshot of the data, so you can search players, open any player's file, and browse the position boards, projections and the demo board. Writing reports, editing boards and managing users need the full app, which you run yourself (see [Run it](#run-it)).
+**Try it: [iforsurei.github.io/nfl-player-eval](https://iforsurei.github.io/nfl-player-eval/).** It opens in the browser with nothing to install and no sign-in. The live demo is a read-only copy of the app with a snapshot of the data, so you can search players, open any player's file, and browse the position boards, projections and the demo board.
+
+**Run the full app in one click:** [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/IForSureI/nfl-player-eval?quickstart=1). This starts SQL Server, loads the data, and runs the API and the React app in your own Codespace, so you can sign in as a Scout, Analyst, Coach or Admin and write reports, edit boards and manage users. It runs on your GitHub account's free Codespaces hours and stops when you close it. The sign-ins print in the terminal (see [Run it in a Codespace](#run-it-in-a-codespace)). To run it on your own machine, see [Run it](#run-it).
 
 The football research behind it lives in my [NFL Analytics Portfolio](https://github.com/IForSureI/NFL-Analytics): 18 studies on nflverse data, including the fourth-down model and the sack market study.
 
@@ -73,6 +75,15 @@ The demo is the same React app built with `VITE_DEMO=true`. Instead of calling t
 - Everyone browses as a read-only guest with the Coach role's view, so no write buttons show.
 - The snapshot is from the same data pull as the rest of this README (2026-12-14 UTC). To refresh it, start the stack and run `python tools/export_demo_data.py --out web/demo/demo-data` with `SEED_ADMIN_PASSWORD` set.
 
+## Run it in a Codespace
+
+1. Press **Open in GitHub Codespaces** above, then **Create codespace**. Pick a 4-core machine if GitHub asks.
+2. The first start builds the containers and loads the data. It takes about five to ten minutes. The terminal prints a sign-in for each role (admin, scout, analyst, coach). Run `bash .devcontainer/make-env.sh` to print them again.
+3. When the **App** port (8080) opens, sign in. Forwarded ports are private to your GitHub account unless you change that.
+4. Stop or delete the Codespace from [github.com/codespaces](https://github.com/codespaces) when you're done.
+
+The passwords and keys are generated fresh in each Codespace and never leave it.
+
 ## Run it
 
 You need Docker.
@@ -132,7 +143,7 @@ pip install -r requirements.txt
 export MSSQL_SA_PASSWORD=... APP_DB_PASSWORD=...
 python -m player_eval_etl run         # or: migrate, project, reconcile
 
-# API (.NET 8 SDK)
+# API (.NET 10 SDK)
 cd api
 export ConnectionStrings__PlayerEval="<SQL Server connection string for player_eval_app>"
 export Jwt__SigningKey="<32+ random characters>" SEED_ADMIN_PASSWORD=...
@@ -235,7 +246,7 @@ A player belongs to a team's season when his season line carries that team. The 
 |---|---|
 | Database | Microsoft SQL Server 2022, schema in versioned T-SQL scripts |
 | ETL and model | Python 3.12, pandas, scikit-learn, pymssql |
-| API | C# on .NET 8, ASP.NET Core controllers, EF Core 8, JWT bearer auth, Swagger/OpenAPI |
+| API | C# on .NET 10 (LTS), ASP.NET Core controllers, EF Core 10, JWT bearer auth, Swagger/OpenAPI |
 | Front end | React 19, TypeScript, Vite, React Router |
 | Tests | xUnit, Vitest with Testing Library, pytest |
 | Delivery | Docker Compose, GitHub Actions |

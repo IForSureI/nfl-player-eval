@@ -3,11 +3,12 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { loginError } from '../lib/loginError';
 import { RegTarget } from '../components/Layout';
 import { useAuth } from '../auth/useAuth';
+import { GUEST_SIGN_IN } from '../api/client';
 import { usePageTitle } from '../lib/usePageTitle';
 
 export function LoginPage() {
   usePageTitle('Sign in');
-  const { user, signIn } = useAuth();
+  const { user, signIn, signInAsGuest } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
@@ -24,6 +25,19 @@ export function LoginPage() {
     setError(null);
     try {
       await signIn(username, password);
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(loginError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onGuest() {
+    setBusy(true);
+    setError(null);
+    try {
+      await signInAsGuest();
       navigate(from, { replace: true });
     } catch (err) {
       setError(loginError(err));
@@ -50,6 +64,14 @@ export function LoginPage() {
         <button type="submit" className="btn-primary" disabled={busy || !username || !password}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
+        {GUEST_SIGN_IN && (
+          <>
+            <button type="button" className="btn-ghost" onClick={onGuest} disabled={busy}>
+              Look around as a guest
+            </button>
+            <p className="muted">Guests can open every page and change nothing.</p>
+          </>
+        )}
       </form>
     </div>
   );

@@ -8,6 +8,9 @@ import { demoApi } from './demo';
 /** The live demo build reads a static snapshot instead of the API. */
 export const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
 
+/** A public deployment of the full app offers a read-only guest sign-in (the API's Guest:Enabled). */
+export const GUEST_SIGN_IN = import.meta.env.VITE_GUEST === 'true';
+
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
 // The auth layer registers how to read the current token and what to do when the API says 401.
@@ -62,6 +65,7 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
 const liveApi = {
   login: (username: string, password: string) =>
     request<LoginResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  guestLogin: () => request<LoginResponse>('/api/auth/guest', { method: 'POST' }),
   me: () => request<User>('/api/auth/me'),
   users: () => request<User[]>('/api/users'),
   createUser: (body: CreateUserRequest) => request<User>('/api/users', { method: 'POST', body: JSON.stringify(body) }),

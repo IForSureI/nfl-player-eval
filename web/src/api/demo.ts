@@ -95,6 +95,7 @@ export function filterBoard(board: Leaderboard, minVolume: number | undefined, l
 
 export const demoApi = {
   login: readOnly,
+  guestLogin: readOnly,
   me: () => Promise.resolve(DEMO_USER),
   users: () => Promise.resolve([] as User[]),
   createUser: readOnly,
