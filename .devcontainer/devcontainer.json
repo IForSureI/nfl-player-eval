@@ -1,0 +1,18 @@
+{
+  // Opens the whole app (SQL Server, ETL, API, web) in a GitHub Codespace.
+  // It runs on the account of whoever opens it, on their free Codespaces hours, and stops when they close it.
+  "name": "NFL Player Evaluation",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "postCreateCommand": "bash .devcontainer/make-env.sh",
+  "postStartCommand": "docker compose up --build -d",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "App", "onAutoForward": "openPreview" },
+    "5080": { "onAutoForward": "ignore" },
+    "1433": { "onAutoForward": "ignore" }
+  }
+}

@@ -78,3 +78,11 @@ describe('sign-in', () => {
     expect(headers.Authorization).toBe('Bearer test-token');
   });
 });
+
+describe('guest sign-in', () => {
+  it('is hidden unless the build turns it on', () => {
+    signInAs(null);
+    render(withProviders(<LoginPage />, '/login'));
+    expect(screen.queryByRole('button', { name: /guest/i })).toBeNull();
+  });
+});

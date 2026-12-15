@@ -4,6 +4,7 @@ import type { User } from '../api/types';
 export interface AuthState {
   user: User | null;
   signIn: (username: string, password: string) => Promise<void>;
+  signInAsGuest: () => Promise<void>;
   signOut: () => void;
 }
 

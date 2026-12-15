@@ -10,8 +10,11 @@ namespace PlayerEval.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
-public class AuthController(IUserService users, TokenService tokens, LoginThrottle throttle) : ControllerBase
+public class AuthController(IUserService users, TokenService tokens, LoginThrottle throttle, IConfiguration config) : ControllerBase
 {
+    /// <summary>Username of the read-only account the guest sign-in uses. It is the demo Coach, which can read everything and change nothing.</summary>
+    public const string GuestUsername = "coach";
+
     /// <summary>Exchange a username and password for a bearer token. Rate limited per client address, and a username locks for a while after repeated failures.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
@@ -36,6 +39,26 @@ public class AuthController(IUserService users, TokenService tokens, LoginThrott
         }
         throttle.Succeeded(name);
         return Ok(tokens.Issue(user));
+    }
+
+    /// <summary>
+    /// Read-only guest access for a public deployment. Off unless Guest:Enabled is true. It signs the visitor in
+    /// as the demo Coach, a role that can read every page and change nothing. No password is shared.
+    /// </summary>
+    [HttpPost("guest")]
+    [AllowAnonymous]
+    [EnableRateLimiting("login")]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<LoginResponse>> Guest(CancellationToken ct)
+    {
+        if (!config.GetValue("Guest:Enabled", false))
+            return Problem(statusCode: 404, title: "Not available", detail: "Guest access is not turned on for this server.");
+        var guest = (await users.ListAsync(ct)).SingleOrDefault(u => u.Username == GuestUsername);
+        if (guest is null || !guest.IsActive || guest.Role != PlayerEval.Core.Auth.Roles.Coach)
+            return Problem(statusCode: 404, title: "Not available", detail: "Guest access is not set up on this server.");
+        return Ok(tokens.Issue(guest));
     }
 
     /// <summary>The signed-in user.</summary>

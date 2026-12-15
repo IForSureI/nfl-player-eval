@@ -34,15 +34,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Set during render, not in an effect: child effects run first and their requests need the token.
   configureAuth(() => loadSession()?.token ?? null, signOut);
 
-  const signIn = useCallback(async (username: string, password: string) => {
-    const res = await api.login(username, password);
+  const start = useCallback((res: { token: string; expiresAtUtc: string; user: User }) => {
     const next: Session = { token: res.token, expiresAtUtc: res.expiresAtUtc, user: res.user };
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     setSession(next);
   }, []);
 
+  const signIn = useCallback(async (username: string, password: string) => {
+    start(await api.login(username, password));
+  }, [start]);
+
+  const signInAsGuest = useCallback(async () => {
+    start(await api.guestLogin());
+  }, [start]);
+
   // The live demo has no accounts: everyone browses as a read-only guest with the Coach role's view.
   const user = IS_DEMO ? DEMO_USER : session?.user ?? null;
-  const value = useMemo(() => ({ user, signIn, signOut }), [user, signIn, signOut]);
+  const value = useMemo(() => ({ user, signIn, signInAsGuest, signOut }), [user, signIn, signInAsGuest, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

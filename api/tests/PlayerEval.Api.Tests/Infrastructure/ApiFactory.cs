@@ -26,6 +26,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     private readonly TestDatabase _database = new();
 
     protected virtual int LoginAttemptsPerMinute => 1000;
+    protected virtual bool GuestEnabled => false;
 
     public ApiFactory()
     {
@@ -53,9 +54,12 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("Jwt:SigningKey", TestSigningKey);
         builder.UseSetting("Auth:LoginAttemptsPerMinute", LoginAttemptsPerMinute.ToString());
+        builder.UseSetting("Guest:Enabled", GuestEnabled.ToString());
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<PlayerEvalDbContext>>();
+            // EF Core 9+ also keeps the app's provider setup here; drop it so only the test provider is registered.
+            services.RemoveAll<Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsConfiguration<PlayerEvalDbContext>>();
             services.AddDbContext<PlayerEvalDbContext>(o => _database.Configure(o));
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(new FixedClock(Now));
